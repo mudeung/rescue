@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+
+<meta charset="UTF-8">
+
+<title>🆘 무등산 특수산악구조대 사고 신고/접수/대응 상황판</title>
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0"
+>
+
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=ff9e145029506d6e4c72d1f2b01ea424&libraries=services"></script>
+
+<style>
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0"
+>
+
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=ff9e145029506d6e4c72d1f2b01ea424&libraries=services"></script>
+
+<style>
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#111;
+  color:#fff;
+}
+
+header{
+  background:#b71c1c;
+  padding:15px;
+  text-align:center;
+  font-size:20px;
+  font-weight:bold;
+}
+
+.container{
+  padding:15px;
+  max-width:1400px;
+  margin:auto;
+}
+
+#map{
+  width:100%;
+  height:400px;
+  margin-bottom:15px;
+  border-radius:8px;
+  overflow:hidden;
+}
+
+/* =========================
+   통계
+========================= */
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.stat-box{
+  padding:12px;
+  border-radius:6px;
+  background:#222;
+  text-align:center;
+}
+
+.stat-box span{
+  font-size:26px;
+  font-weight:bold;
+  display:block;
+  margin-top:5px;
+}
+
+/* =========================
+   신고 카드
+========================= */
+
+.card{
+  background:#1e1e1e;
+  padding:14px;
+  margin-bottom:10px;
+  border-radius:8px;
+  cursor:pointer;
+  border-left:5px solid #777;
+  transition:0.2s;
+}
+
+.card:hover{
+  background:#292929;
+}
+
+.card.received{
+  border-left-color:#2196f3;
+}
+
+.card.arrived{
+  border-left-color:#ff9800;
+}
+
+.card.done{
+  opacity:0.55;
+  background:#2b2b2b;
+  border-left-color:#4caf50;
+}
+
+.card-title{
+  font-size:17px;
+  font-weight:bold;
+  margin-bottom:7px;
+}
+
+.card-info{
+  font-size:14px;
+  color:#ddd;
+  line-height:1.6;
+}
+
+.status{
+  display:inline-block;
+  padding:4px 8px;
+  border-radius:5px;
+  font-size:12px;
+  font-weight:bold;
+  margin-left:5px;
+}
+
+.status.received{
+  background:#1565c0;
+}
+
+.status.arrived{
+  background:#ef6c00;
+}
+
+.status.done{
+  background:#2e7d32;
+}
+
+/* =========================
+   테이블
+========================= */
+
+#sheetTableContainer{
+  margin-top:20px;
+  overflow-x:auto;
+}
+
+#sheetTable{
+  border-collapse:collapse;
+  min-width:850px;
+}
+
+#sheetTable th,
+#sheetTable td{
+  padding:8px;
+  text-align:center;
+  border:1px solid #444;
+  font-size:13px;
+}
+
+#sheetTable th{
+  background:#333;
+}
+
+#sheetTable tr:nth-child(even){
+  background:#1a1a1a;
+}
+
+#sheetTable tr:hover{
+  background:#333;
+  cursor:pointer;
+}
+
+/* =========================
+   모달
+========================= */
+
+#modalOverlay{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.82);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+  padding:15px;
+}
+
+#modalContent{
+  background:#222;
+  padding:20px;
+  border-radius:10px;
+  max-width:500px;
+  width:100%;
+  max-height:90vh;
+  overflow-y:auto;
+}
+
+#modalContent h3{
+  margin-top:0;
+  border-bottom:1px solid #444;
+  padding-bottom:10px;
+}
+
+.detail-row{
+  margin-bottom:10px;
+  padding:9px;
+  background:#181818;
+  border-radius:5px;
+  line-height:1.5;
+}
+
+.detail-label{
+  color:#aaa;
+  font-size:12px;
+}
+
+.detail-value{
+  font-size:15px;
+  margin-top:2px;
+  word-break:break-all;
+}
+
+/* =========================
+   버튼 및 지도링크 스타일
+========================= */
+
+.button-area{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:15px;
+}
+
+button, .maplink{
+  border:none;
+  padding:9px 13px;
+  border-radius:5px;
+  color:#fff;
+  cursor:pointer;
+  font-weight:bold;
+  font-size:13px;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+button:hover, .maplink:hover{
+  opacity:0.85;
+}
+
+.maplink{
+  background:#fee500;
+  color:#191919;
+}
+
+.btn-close{
+  background:#555;
+}
+
+.btn-arrived{
+  background:#ef6c00;
+}
+
+.btn-finish{
+  background:#2e7d32;
+}
+
+.btn-edit{
+  background:#1976d2;
+}
+
+.btn-delete{
+  background:#c62828;
+}
+
+.btn-map{
+  background:#00897b;
+}
+
+/* =========================
+   입력
+========================= */
+
+.edit-input{
+  width:100%;
+  padding:9px;
+  margin-top:4px;
+  background:#111;
+  color:#fff;
+  border:1px solid #555;
+  border-radius:5px;
+}
+
+textarea.edit-input{
+  min-height:80px;
+  resize:vertical;
+}
+
+/* =========================
+   알림
+========================= */
+
+#toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#333;
+  color:#fff;
+  padding:12px 18px;
+  border-radius:7px;
+  z-index:100000;
+  display:none;
+  box-shadow:0 3px 15px rgba(0,0,0,0.5);
+}
+
+/* =========================
+   모바일
+========================= */
+
+@media(max-width:700px){
+
+  header{
+    font-size:17px;
+  }
+
+  .container{
+    padding:10px;
+  }
+
+  #map{
+    height:300px;
+  }
+
+  .stats{
+    grid-template-columns:repeat(2,1fr);
+  }
+
+  .stat-box{
+    font-size:13px;
+  }
+
+  .stat-box span{
+    font-size:22px;
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+  🆘 무등산 특수산악구조대 사고 신고/접수/대응 상황판
+</header>
+
+
+<div class="container">
+
+  <!-- =========================
+       통계
+  ========================== -->
+
+  <div class="stats">
+
+    <div class="stat-box">
+      🚑 응급환자
+      <span id="statEmergency">0</span>
+    </div>
+
+    <div class="stat-box">
+      🚓 구조출동
+      <span id="statDispatch">0</span>
+    </div>
+
+    <div class="stat-box">
+      🆘 조난
+      <span id="statLost">0</span>
+    </div>
+
+    <div class="stat-box">
+      ✏ 기타
+      <span id="statOther">0</span>
+    </div>
+
+  </div>
+
+
+  <!-- =========================
+       지도
+  ========================== -->
+
+  <div id="map"></div>
+
+
+  <!-- =========================
+       신고 카드
+  ========================== -->
+
+  <div id="listArea"></div>
+
+
+  <!-- =========================
+       구글시트 데이터 테이블
+  ========================== -->
+
+  <div id="sheetTableContainer">
+
+    <table
+      id="sheetTable"
+      style="width:100%;color:#fff;"
+    >
+
+      <thead>
+
+        <tr>
+
+          <th>시간</th>
+
+          <th>유형</th>
+
+          <th>주소</th>
+
+          <th>전화</th>
+
+          <th>전송번호</th>
+
+          <th>증상</th>
+
+          <th>상태</th>
+
+        </tr>
+
+      </thead>
+
+      <tbody></tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+
+<!-- =========================
+     상세 모달
+========================= -->
+
+<div id="modalOverlay">
+
+  <div id="modalContent">
+
+    <h3>
+      🚨 신고 상세정보
+    </h3>
+
+    <div id="modalBody"></div>
+
+    <div
+      id="modalButtons"
+      class="button-area"
+    ></div>
+
+  </div>
+
+</div>
+
+
+<div id="toast"></div>
+
+
+<script>
+
+/* =====================================================
+   기본 설정
+===================================================== */
+
+const API_URL =
+  "https://script.google.com/macros/s/AKfycbwUbacHm34YkWh--zL_e590P6h4S5wQo3iF8tCVZu71ZaTunTwdZ1TMLVqkyuHu-izW/exec";
+
+
+let map = null;
+
+let markers = [];
+
+let allData = [];
+
+let lastIds = new Set();
+
+let currentItem = null;
+
+
+/* =====================================================
+   시작
+===================================================== */
+
+window.onload = function(){
+
+  initMap();
+
+  loadData();
+
+  setInterval(
+    loadData,
+    10000
+  );
+
+};
+
+
+/* =====================================================
+   날짜 처리
+===================================================== */
+
+function parseKST(value){
+
+  if(!value){
+    return null;
+  }
+
+  const d =
+    new Date(value);
+
+  if(isNaN(d.getTime())){
+    return null;
+  }
+
+  return d;
+
+}
+
+
+function formatTime(value){
+
+  const d =
+    parseKST(value);
+
+  if(!d){
+    return "";
+  }
+
+  return d.toLocaleString(
+    "ko-KR",
+    {
+      timeZone:"Asia/Seoul",
+      year:"numeric",
+      month:"2-digit",
+      day:"2-digit",
+      hour:"2-digit",
+      minute:"2-digit",
+      second:"2-digit"
+    }
+  );
+
+}
+
+
+/* =====================================================
+   상태
+===================================================== */
+
+function normalizeStatus(status){
+
+  const value =
+    String(status || "")
+      .trim()
+      .toUpperCase();
+
+
+  if(
+    value === "DONE" ||
+    value === "완료" ||
+    value === "처리완료" ||
+    value === "사고처리완료"
+  ){
+
+    return "DONE";
+
+  }
+
+
+  if(
+    value === "ARRIVED" ||
+    value === "도착" ||
+    value === "현장도착"
+  ){
+
+    return "ARRIVED";
+
+  }
+
+
+  return "RECEIVED";
+
+}
+
+
+function statusText(status){
+
+  const s =
+    normalizeStatus(status);
+
+
+  if(s === "DONE"){
+    return "사고처리완료";
+  }
+
+
+  if(s === "ARRIVED"){
+    return "현장도착";
+  }
+
+
+  return "접수";
+
+}
+
+
+function statusClass(status){
+
+  const s =
+    normalizeStatus(status);
+
+
+  if(s === "DONE"){
+    return "done";
+  }
+
+
+  if(s === "ARRIVED"){
+    return "arrived";
+  }
+
+
+  return "received";
+
+}
+
+
+/* =====================================================
+   HTML 안전 처리
+===================================================== */
+
+function escapeHtml(value){
+
+  return String(value ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+
+}
+
+
+/* =====================================================
+   JavaScript 문자열 안전 처리
+===================================================== */
+
+function escapeJs(value){
+
+  return String(value ?? "")
+    .replace(/\\/g,"\\\\")
+    .replace(/'/g,"\\'")
+    .replace(/"/g,'\\"')
+    .replace(/\n/g,"\\n")
+    .replace(/\r/g,"\\r");
+
+}
+
+
+/* =====================================================
+   지도 초기화
+===================================================== */
+
+function initMap(){
+
+  if(
+    typeof kakao === "undefined" ||
+    !kakao.maps
+  ){
+
+    console.error(
+      "카카오 지도 API를 불러오지 못했습니다."
+    );
+
+
+    document.getElementById(
+      "map"
+    ).innerHTML = `
+
+      <div style="
+        height:100%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:#222;
+        color:#ff7777;
+        text-align:center;
+        padding:20px;
+      ">
+
+        ❌ 카카오 지도 API를 불러오지 못했습니다.
+
+      </div>
+
+    `;
+
+    return;
+
+  }
+
+
+  map =
+    new kakao.maps.Map(
+      document.getElementById("map"),
+      {
+
+        center:
+          new kakao.maps.LatLng(
+            35.1345,
+            126.9902
+          ),
+
+        level:6
+
+      }
+    );
+
+}
+
+
+/* =====================================================
+   상세 모달
+===================================================== */
+
+function showModal(item){
+
+  currentItem = item;
+
+
+  const status =
+    normalizeStatus(
+      item.status
+    );
+
+
+  const body =
+    document.getElementById(
+      "modalBody"
+    );
+
+
+  body.innerHTML = `
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        신고 ID
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(item.id)}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        구조요청시간
+      </div>
+
+      <div class="detail-value">
+
+        ${escapeHtml(
+          formatTime(
+            item.startTime ||
+            item.createdAt ||
+            item.time
+          )
+        )}
+
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        유형
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(item.type)}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        주소
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(item.address)}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        연락처
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(item.phone)}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        📤 전송번호
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(
+          item.transferNumber ||
+          item.sendId ||
+          ""
+        )}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        증상
+      </div>
+
+      <div class="detail-value">
+        ${escapeHtml(item.symptom)}
+      </div>
+
+    </div>
+
+
+    <div class="detail-row">
+
+      <div class="detail-label">
+        상태
+      </div>
+
+      <div class="detail-value">
+
+        ${escapeHtml(
+          statusText(status)
+        )}
+
+      </div>
+
+    </div>
+
+
+    ${
+      item.arrivedTime
+      ?
+      `
+
+        <div class="detail-row">
+
+          <div class="detail-label">
+            현장도착시간
+          </div>
+
+          <div class="detail-value">
+
+            ${escapeHtml(
+              formatTime(
+                item.arrivedTime
+              )
+            )}
+
+          </div>
+
+        </div>
+
+      `
+      :
+      ""
+    }
+
+
+    ${
+      item.finishTime
+      ?
+      `
+
+        <div class="detail-row">
+
+          <div class="detail-label">
+            완료시간
+          </div>
+
+          <div class="detail-value">
+
+            ${escapeHtml(
+              formatTime(
+                item.finishTime
+              )
+            )}
+
+          </div>
+
+        </div>
+
+      `
+      :
+      ""
+    }
+
+  `;
+
+
+  renderModalButtons(item);
+
+
+  document.getElementById(
+    "modalOverlay"
+  ).style.display =
+    "flex";
+
+}
+
+
+/* =====================================================
+   모달 닫기
+===================================================== */
+
+function closeModal(){
+
+  document.getElementById(
+    "modalOverlay"
+  ).style.display =
+    "none";
+
+
+  currentItem = null;
+
+}
+
+
+/* =====================================================
+   상세 버튼
+   ★ 수정 / 삭제 제거
+===================================================== */
+
+function renderModalButtons(item){
+
+  const area =
+    document.getElementById(
+      "modalButtons"
+    );
+
+
+  const status =
+    normalizeStatus(
+      item.status
+    );
+
+
+  let html = "";
+
+
+  /* =========================
+     지도보기
+  ========================== */
+
+  if(
+    Number.isFinite(
+      Number(item.lat)
+    ) &&
+    Number.isFinite(
+      Number(item.lng)
+    )
+  ){
+
+    html += `
+
+      <button
+        class="btn-map"
+        onclick="moveToMarker(
+          '${escapeJs(item.id)}'
+        )"
+      >
+
+        📍 지도보기
+
+      </button>
+
+    `;
+
+
+    html += `
+
+      <a
+        class="maplink"
+        href="https://map.kakao.com/link/map/구조요청 위치,${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+
+        📍 구조요청위치
+
+      </a>
+
+    `;
+
+  }
+
+
+  /* =========================
+     카카오맵
+  ========================== */
+
+  if(item.kakaoMapURL){
+
+    html += `
+
+      <button
+        class="btn-map"
+        onclick="openMapUrl(
+          '${escapeJs(item.kakaoMapURL)}'
+        )"
+      >
+
+        🗺 카카오맵
+
+      </button>
+
+    `;
+
+  }
+  else if(item.mapURL){
+
+    html += `
+
+      <button
+        class="btn-map"
+        onclick="openMapUrl(
+          '${escapeJs(item.mapURL)}'
+        )"
+      >
+
+        🗺 지도 열기
+
+      </button>
+
+    `;
+
+  }
+
+
+  /* =========================
+     현장도착
+  ========================== */
+
+  if(status === "RECEIVED"){
+
+    html += `
+
+      <button
+        class="btn-arrived"
+        onclick="changeStatus(
+          'complete',
+          '${escapeJs(item.id)}'
+        )"
+      >
+
+        🚑 현장도착
+
+      </button>
+
+    `;
+
+  }
+
+
+  /* =========================
+     사고처리 완료
+  ========================== */
+
+  if(status === "ARRIVED"){
+
+    html += `
+
+      <button
+        class="btn-finish"
+        onclick="changeStatus(
+          'finish',
+          '${escapeJs(item.id)}'
+        )"
+      >
+
+        ✅ 사고처리 완료
+
+      </button>
+
+    `;
+
+  }
+
+
+  /* =========================
+     닫기
+  ========================== */
+
+  html += `
+
+    <button
+      class="btn-close"
+      onclick="closeModal()"
+    >
+
+      닫기
+
+    </button>
+
+  `;
+
+
+  area.innerHTML =
+    html;
+
+}
+
+
+/* =====================================================
+   지도 이동
+===================================================== */
+
+function moveToMarker(id){
+
+  const item =
+    allData.find(
+      x =>
+        String(x.id) ===
+        String(id)
+    );
+
+
+  if(!item){
+
+    showToast(
+      "신고 정보를 찾을 수 없습니다."
+    );
+
+    return;
+
+  }
+
+
+  const lat =
+    Number(item.lat);
+
+  const lng =
+    Number(item.lng);
+
+
+  if(
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng)
+  ){
+
+    showToast(
+      "GPS 위치정보가 없습니다."
+    );
+
+    return;
+
+  }
+
+
+  if(!map){
+
+    showToast(
+      "지도가 아직 준비되지 않았습니다."
+    );
+
+    return;
+
+  }
+
+
+  const position =
+    new kakao.maps.LatLng(
+      lat,
+      lng
+    );
+
+
+  map.setCenter(
+    position
+  );
+
+
+  map.setLevel(3);
+
+
+  closeModal();
+
+}
+
+
+/* =====================================================
+   외부 지도 URL
+===================================================== */
+
+function openMapUrl(url){
+
+  if(!url){
+    return;
+  }
+
+
+  window.open(
+    url,
+    "_blank",
+    "noopener,noreferrer"
+  );
+
+}
+
+
+/* =====================================================
+   통계
+===================================================== */
+
+function updateStats(data){
+
+  let emergency = 0;
+
+  let dispatch = 0;
+
+  let lost = 0;
+
+  let other = 0;
+
+
+  data.forEach(
+    item => {
+
+      const type =
+        String(
+          item.type || ""
+        );
+
+
+      if(
+        type.includes("응급")
+      ){
+
+        emergency++;
+
+      }
+      else if(
+        type.includes("구조") ||
+        type.includes("산악사고")
+      ){
+
+        dispatch++;
+
+      }
+      else if(
+        type.includes("조난") ||
+        type.includes("실종")
+      ){
+
+        lost++;
+
+      }
+      else{
+
+        other++;
+
+      }
+
+    }
+  );
+
+
+  document.getElementById(
+    "statEmergency"
+  ).innerText =
+    emergency;
+
+
+  document.getElementById(
+    "statDispatch"
+  ).innerText =
+    dispatch;
+
+
+  document.getElementById(
+    "statLost"
+  ).innerText =
+    lost;
+
+
+  document.getElementById(
+    "statOther"
+  ).innerText =
+    other;
+
+}
+
+
+/* =====================================================
+   신규 신고 알림
+===================================================== */
+
+function triggerAlert(item){
+
+  const msg =
+`🚨 긴급 신고 접수
+
+유형: ${item.type || ""}
+주소: ${item.address || ""}
+전송번호: ${
+  item.transferNumber ||
+  item.sendId ||
+  ""
+}
+상태: ${statusText(item.status)}`;
+
+
+  /* =========================
+     브라우저 알림
+  ========================== */
+
+  if(
+    "Notification" in window
+  ){
+
+    if(
+      Notification.permission ===
+      "granted"
+    ){
+
+      new Notification(
+        "산악사고 긴급 신고",
+        {
+
+          body:
+            item.type ||
+            "새로운 신고가 접수되었습니다."
+
+        }
+      );
+
+    }
+
+  }
+
+
+  /* =========================
+     화면 긴급 팝업
+  ========================== */
+
+  const popup =
+    document.createElement(
+      "div"
+    );
+
+
+  popup.style.position =
+    "fixed";
+
+  popup.style.top =
+    "20px";
+
+  popup.style.right =
+    "20px";
+
+  popup.style.background =
+    "#b71c1c";
+
+  popup.style.color =
+    "#fff";
+
+  popup.style.padding =
+    "15px";
+
+  popup.style.borderRadius =
+    "8px";
+
+  popup.style.zIndex =
+    "99999";
+
+  popup.style.maxWidth =
+    "320px";
+
+  popup.style.boxShadow =
+    "0 0 15px rgba(0,0,0,0.6)";
+
+  popup.style.whiteSpace =
+    "pre-line";
+
+
+  popup.innerText =
+    msg;
+
+
+  document.body.appendChild(
+    popup
+  );
+
+
+  setTimeout(
+    () => {
+
+      if(popup.parentNode){
+
+        popup.remove();
+
+      }
+
+    },
+    5000
+  );
+
+}
+
+
+/* =====================================================
+   전체 데이터 렌더링
+===================================================== */
+
+function renderData(data){
+
+  document.getElementById(
+    "listArea"
+  ).innerHTML =
+    "";
+
+
+  /* =========================
+     기존 마커 제거
+  ========================== */
+
+  markers.forEach(
+    marker =>
+      marker.setMap(null)
+  );
+
+
+  markers = [];
+
+
+  updateStats(
+    data
+  );
+
+
+  const bounds =
+    new kakao.maps.LatLngBounds();
+
+
+  /* =========================
+     데이터 표시
+  ========================== */
+
+  data.forEach(
+    item => {
+
+      const lat =
+        parseFloat(item.lat);
+
+      const lng =
+        parseFloat(item.lng);
+
+
+      /* =========================
+         지도 마커
+      ========================== */
+
+      if(
+        map &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng)
+      ){
+
+        let iconUrl;
+
+
+        const type =
+          String(
+            item.type || ""
+          );
+
+
+        if(
+          type.includes("응급")
+        ){
+
+          iconUrl =
+            "https://maps.google.com/mapfiles/ms/icons/red-dot.png";
+
+        }
+        else if(
+          type.includes("구조") ||
+          type.includes("산악사고")
+        ){
+
+          iconUrl =
+            "https://maps.google.com/mapfiles/ms/icons/blue-dot.png";
+
+        }
+        else if(
+          type.includes("조난") ||
+          type.includes("실종")
+        ){
+
+          iconUrl =
+            "https://maps.google.com/mapfiles/ms/icons/yellow-dot.png";
+
+        }
+        else{
+
+          iconUrl =
+            "https://maps.google.com/mapfiles/ms/icons/green-dot.png";
+
+        }
+
+
+        const marker =
+          new kakao.maps.Marker({
+
+            map:map,
+
+            position:
+              new kakao.maps.LatLng(
+                lat,
+                lng
+              ),
+
+            image:
+              new kakao.maps.MarkerImage(
+                iconUrl,
+
+                new kakao.maps.Size(
+                  32,
+                  32
+                )
+
+              )
+
+          });
+
+
+        kakao.maps.event.addListener(
+          marker,
+          "click",
+          () =>
+            showModal(item)
+        );
+
+
+        markers.push(
+          marker
+        );
+
+
+        bounds.extend(
+          marker.getPosition()
+        );
+
+      }
+
+
+      /* =========================
+         신고 카드
+      ========================== */
+
+      const div =
+        document.createElement(
+          "div"
+        );
+
+
+      div.className =
+        "card " +
+        statusClass(
+          item.status
+        );
+
+
+      const status =
+        normalizeStatus(
+          item.status
+        );
+
+
+      div.innerHTML = `
+
+        <div class="card-title">
+
+          ${escapeHtml(
+            formatTime(
+              item.startTime ||
+              item.createdAt ||
+              item.time
+            )
+          )}
+
+          |
+
+          ${escapeHtml(
+            item.type
+          )}
+
+          <span
+            class="status ${
+              statusClass(status)
+            }"
+          >
+
+            ${escapeHtml(
+              statusText(status)
+            )}
+
+          </span>
+
+        </div>
+
+
+        <div class="card-info">
+
+          🏠
+          ${escapeHtml(
+            item.address
+          )}
+
+          <br>
+
+          📞
+          ${escapeHtml(
+            item.phone
+          )}
+
+          <br>
+
+          📤
+          전송번호:
+
+          ${escapeHtml(
+            item.transferNumber ||
+            item.sendId ||
+            ""
+          )}
+
+          <br>
+
+          📝
+          ${escapeHtml(
+            item.symptom
+          )}
+
+        </div>
+
+      `;
+
+
+      div.onclick =
+        function(){
+
+          showModal(
+            item
+          );
+
+
+          if(
+            map &&
+            Number.isFinite(lat) &&
+            Number.isFinite(lng)
+          ){
+
+            const moveLatLng =
+              new kakao.maps.LatLng(
+                lat,
+                lng
+              );
+
+
+            map.setCenter(
+              moveLatLng
+            );
+
+
+            map.setLevel(3);
+
+          }
+
+        };
+
+
+      document
+        .getElementById(
+          "listArea"
+        )
+        .appendChild(
+          div
+        );
+
+    }
+  );
+
+
+  /* =========================
+     지도 범위
+  ========================== */
+
+  if(
+    map &&
+    markers.length > 0
+  ){
+
+    map.setBounds(
+      bounds
+    );
+
+  }
+
+
+  renderTable(
+    data
+  );
+
+}
+
+
+/* =====================================================
+   테이블
+===================================================== */
+
+function renderTable(data){
+
+  const tbody =
+    document.querySelector(
+      "#sheetTable tbody"
+    );
+
+
+  tbody.innerHTML =
+    "";
+
+
+  data.forEach(
+    item => {
+
+      const tr =
+        document.createElement(
+          "tr"
+        );
+
+
+      tr.innerHTML = `
+
+        <td>
+
+          ${escapeHtml(
+            formatTime(
+              item.startTime ||
+              item.createdAt ||
+              item.time
+            )
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            item.type
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            item.address
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            item.phone
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            item.transferNumber ||
+            item.sendId ||
+            ""
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            item.symptom
+          )}
+
+        </td>
+
+
+        <td>
+
+          ${escapeHtml(
+            statusText(
+              item.status
+            )
+          )}
+
+        </td>
+
+      `;
+
+
+      tr.onclick =
+        () =>
+          showModal(item);
+
+
+      tbody.appendChild(
+        tr
+      );
+
+    }
+  );
+
+}
+
+
+/* =====================================================
+   데이터 조회
+===================================================== */
+
+async function loadData(){
+
+  try{
+
+    const res =
+      await fetch(
+
+        API_URL +
+        "?action=list&_=" +
+        Date.now(),
+
+        {
+          cache:"no-store"
+        }
+
+      );
+
+
+    if(!res.ok){
+
+      throw new Error(
+        "HTTP " +
+        res.status
+      );
+
+    }
+
+
+    let data =
+      await res.json();
+
+
+    if(
+      !Array.isArray(data)
+    ){
+
+      data = [];
+
+    }
+
+
+    const newItems = [];
+
+
+    data.forEach(
+      item => {
+
+        const id =
+          String(
+            item.id || ""
+          );
+
+
+        if(
+          id &&
+          !lastIds.has(id)
+        ){
+
+          newItems.push(
+            item
+          );
+
+        }
+
+      }
+    );
+
+
+    /* =========================
+       첫 로딩 이후 신규 신고만 알림
+    ========================== */
+
+    if(
+      lastIds.size > 0
+    ){
+
+      newItems.forEach(
+        triggerAlert
+      );
+
+    }
+
+
+    lastIds =
+      new Set(
+
+        data.map(
+          item =>
+            String(
+              item.id || ""
+            )
+        )
+
+      );
+
+
+    allData =
+      data;
+
+
+    renderData(
+      allData
+    );
+
+  }
+  catch(error){
+
+    console.error(
+      error
+    );
+
+
+    document.getElementById(
+      "listArea"
+    ).innerHTML = `
+
+      <div class="card">
+
+        ❌ 신고 데이터 로딩 오류
+
+        <br>
+
+        <small>
+
+          ${escapeHtml(
+            error.message
+          )}
+
+        </small>
+
+      </div>
+
+    `;
+
+  }
+
+}
+
+
+/* =====================================================
+   상태 변경
+   ★ complete = 현장도착
+   ★ finish   = 사고처리 완료
+===================================================== */
+
+async function changeStatus(
+  action,
+  id
+){
+
+  if(!id){
+    return;
+  }
+
+
+  let message;
+
+
+  if(
+    action === "complete"
+  ){
+
+    message =
+      "현장도착 상태로 변경하시겠습니까?";
+
+  }
+  else if(
+    action === "finish"
+  ){
+
+    message =
+      "사고처리 완료로 변경하시겠습니까?";
+
+  }
+  else{
+
+    return;
+
+  }
+
+
+  if(
+    !confirm(message)
+  ){
+
+    return;
+
+  }
+
+
+  try{
+
+    const result =
+      await postData({
+
+        action:
+          action,
+
+        id:
+          id
+
+      });
+
+
+    if(
+      result.result !==
+      "success"
+    ){
+
+      throw new Error(
+        result.message ||
+        "상태 변경에 실패했습니다."
+      );
+
+    }
+
+
+    showToast(
+      "상태가 변경되었습니다."
+    );
+
+
+    closeModal();
+
+
+    await loadData();
+
+  }
+  catch(error){
+
+    alert(
+      "❌ " +
+      error.message
+    );
+
+  }
+
+}
+
+
+/* =====================================================
+   POST 공통
+===================================================== */
+
+async function postData(
+  data
+){
+
+  const response =
+    await fetch(
+
+      API_URL,
+
+      {
+
+        method:"POST",
+
+        headers:{
+
+          "Content-Type":
+            "text/plain;charset=utf-8"
+
+        },
+
+        body:
+          JSON.stringify(data)
+
+      }
+
+    );
+
+
+  if(!response.ok){
+
+    throw new Error(
+
+      "서버 응답 오류: HTTP " +
+      response.status
+
+    );
+
+  }
+
+
+  return await response.json();
+
+}
+
+
+/* =====================================================
+   Toast
+===================================================== */
+
+function showToast(
+  message
+){
+
+  const toast =
+    document.getElementById(
+      "toast"
+    );
+
+
+  toast.innerText =
+    message;
+
+
+  toast.style.display =
+    "block";
+
+
+  clearTimeout(
+    window.toastTimer
+  );
+
+
+  window.toastTimer =
+    setTimeout(
+      function(){
+
+        toast.style.display =
+          "none";
+
+      },
+      2500
+    );
+
+}
+
+
+/* =====================================================
+   모달 바깥 클릭
+===================================================== */
+
+document.getElementById(
+  "modalOverlay"
+).addEventListener(
+  "click",
+  function(e){
+
+    if(
+      e.target === this
+    ){
+
+      closeModal();
+
+    }
+
+  }
+);
+
+
+/* =====================================================
+   알림 권한
+===================================================== */
+
+function requestNotificationPermission(){
+
+  if(
+    "Notification" in window &&
+    Notification.permission ===
+      "default"
+  ){
+
+    Notification
+      .requestPermission()
+      .catch(
+        () => {}
+      );
+
+  }
+
+}
+
+
+window.addEventListener(
+  "load",
+  function(){
+
+    setTimeout(
+      requestNotificationPermission,
+      10000
+    );
+
+  }
+);
+
+
+/* =====================================================
+   ESC로 모달 닫기
+===================================================== */
+
+document.addEventListener(
+  "keydown",
+  function(e){
+
+    if(
+      e.key === "Escape"
+    ){
+
+      closeModal();
+
+    }
+
+  }
+);
+
+
+/* =====================================================
+   우클릭 방지
+===================================================== */
+
+document.addEventListener(
+  "contextmenu",
+  function(e){
+
+    e.preventDefault();
+
+    return false;
+
+  }
+);
+
+
+/* =====================================================
+   개발자도구 단축키 방지
+===================================================== */
+
+document.addEventListener(
+  "keydown",
+  function(e){
+
+    if(
+      e.key === "F12"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+
+    if(
+      e.ctrlKey &&
+      e.key.toLowerCase() === "u"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+
+    if(
+      e.ctrlKey &&
+      e.shiftKey &&
+      e.key.toLowerCase() === "i"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+
+    if(
+      e.ctrlKey &&
+      e.shiftKey &&
+      e.key.toLowerCase() === "j"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+
+    if(
+      e.ctrlKey &&
+      e.shiftKey &&
+      e.key.toLowerCase() === "c"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+
+    if(
+      e.ctrlKey &&
+      e.key.toLowerCase() === "s"
+    ){
+
+      e.preventDefault();
+
+      return false;
+
+    }
+
+  }
+);
+
+</script>
+
+</body>
+</html>
