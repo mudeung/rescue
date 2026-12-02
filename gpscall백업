@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -6,36 +7,71 @@
 
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
-  
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+
+  if (!params.has("expires")) {
+    window.MUDEUNG_LINK_EXPIRED = false;
+    return;
+  }
+
+  const rawExpires = params.get("expires");
+  const expires = Number(rawExpires);
+
+  window.MUDEUNG_LINK_EXPIRED =
+    rawExpires === "" ||
+    !Number.isSafeInteger(expires) ||
+    expires <= Date.now();
+})();
+</script>
+
 <style>
+:root {
+  color-scheme: light;
+  --border: #d7dbe0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 30px 16px;
   font-family: Arial, sans-serif;
   background: #111;
   color: #fff;
   text-align: center;
-  padding: 30px;
 }
 
-h1 {
+body.link-expired > :not(#expiredPanel) {
+  display: none !important;
+}
+
+h2 {
   color: #ff4d4d;
   margin-bottom: 20px;
 }
 
-input {
-  width: 90%;
+.phone-input {
+  display: block;
+  width: 100%;
   max-width: 360px;
-  padding: 14px;
-  margin-bottom: 15px;
-  font-size: 16px;
-  border-radius: 8px;
+  margin: 0 auto 15px;
+  padding: 18px;
+  font-size: 18px;
+  border-radius: 10px;
   border: none;
 }
 
-button {
+.sms-button {
+  display: block;
   width: 100%;
   max-width: 360px;
+  margin: 0 auto;
   padding: 18px;
   font-size: 18px;
   font-weight: bold;
@@ -46,7 +82,7 @@ button {
   cursor: pointer;
 }
 
-button:active {
+.sms-button:active {
   background: #cc0000;
 }
 
@@ -55,121 +91,189 @@ button:active {
   font-size: 13px;
   color: #aaa;
 }
+
+.expired-panel {
+  width: min(420px, calc(100% - 32px));
+  margin: 60px auto;
+  padding: 28px 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #fff;
+  color: #20242a;
+  line-height: 1.7;
+}
+
+.expired-panel h2 {
+  color: #b42318;
+}
+
 </style>
 </head>
 
 <body>
 
-  
-<h1>무등산 산악구조 🆘 링크 문자전송</h1>
-<p>문자를 받을 번호를 입력한 후<br>버튼을 눌러주세요.</p>
+<div id="expiredPanel"
+     class="expired-panel"
+     role="alert"
+     style="display:none;">
+
+  <h2>링크 사용 기간 만료</h2>
+
+  <p>
+    이 공유 링크는 만료되었거나<br>
+    유효하지 않습니다.
+  </p>
+
+  <p>
+    새로운 링크를 발급받아 접속해 주세요.
+  </p>
+</div>
+
+<h2>무등산 산악구조 🆘 링크 문자전송</h2>
+
+<p>
+  문자를 받을 번호를 입력한 후<br>
+  버튼을 눌러주세요.
+</p>
 
 <input
+  class="phone-input"
   type="tel"
   id="phone"
   placeholder="받는 사람 번호 (예: 01012345678)"
   inputmode="tel"
+  autocomplete="tel"
 />
 
-<button onclick="sendSMS()">📩 위치 링크 문자 보내기</button>
+<button class="sms-button" id="sendButton" type="button">
+  📩 위치 링크 문자 보내기
+</button>
 
 <div class="footer">
-※ 문자전송 버튼은 휴대폰에서 눌러야 합니다
+  ※ 문자전송 버튼은 휴대폰에서 눌러야 합니다
 </div>
 
 <br>
-  
-<!-- 달콩이 이미지 -->
-<img src="https://mudeung.github.io/rescue/logogomir1.png"
-     alt="달콩이 이미지"
-     style="display:block; margin:0 auto;">
-  
+
+<img
+  src="https://mudeung.github.io/rescue/logogomir1.png"
+  alt="달콩이 이미지"
+  style="display:block; margin:0 auto; max-width:100%; height:auto;"
+>
+
 <script>
 
-/* 세션 유지 */
-window.addEventListener("load",function(){
-  if(sessionStorage.getItem("authorized")==="true"){
-    document.getElementById("loginOverlay").style.display="none";
-  }
-});
-  
-function sendSMS() {
-  const phone = document.getElementById("phone").value.trim();
+/* 링크 만료 확인 */
 
-  if (!phone) {
-    alert("받는 사람 번호를 입력해주세요.");
+(function () {
+  if (!window.MUDEUNG_LINK_EXPIRED) return;
+
+  document.body.classList.add("link-expired");
+
+  const panel = document.getElementById("expiredPanel");
+
+  if (panel) {
+    panel.style.display = "block";
+  }
+})();
+
+
+/* 아이폰 / 안드로이드 문자 전송 */
+
+function sendSMS() {
+
+  if (window.MUDEUNG_LINK_EXPIRED) {
+    alert("링크 사용 기간이 만료되었습니다.");
     return;
   }
 
-  const link = "https://mudeung.github.io/rescue/gps.html";
+  const phoneInput = document.getElementById("phone");
+  const phone = phoneInput.value.trim();
 
+  if (!phone) {
+    alert("받는 사람 번호를 입력해주세요.");
+    phoneInput.focus();
+    return;
+  }
+
+  const normalizedPhone = phone.replace(/[\s()-]/g, "");
+
+  if (!/^\+?[0-9]{8,15}$/.test(normalizedPhone)) {
+    alert("전화번호를 올바르게 입력해주세요.");
+    phoneInput.focus();
+    return;
+  }
+
+  // 1시간 유효 링크 생성
+  const expires = Date.now() + 60 * 60 * 1000;
+
+  const link =
+    "https://mudeung.github.io/gps?expires=" + expires;
+
+  // URL은 반드시 마지막 줄에 단독 배치
   const message =
-    "[무등산 산악구조 요청]\n" +
-    "국립공원 특수구조대 입니다. 링크 클릭 바랍니다 .\n" +
+    "[무등산 산악구조 요청]\n\n" +
+    "국립공원 특수구조대입니다.\n" +
+    "아래 주소를 눌러 현재 위치를 확인해 주세요.\n\n" +
     link;
 
-  const encoded = encodeURIComponent(message);
+  const encodedMessage = encodeURIComponent(message);
 
-  // iOS / Android 분기
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const smsURL = isIOS
-    ? `sms:${phone}&body=${encoded}`
-    : `sms:${phone}?body=${encoded}`;
+  const ua = navigator.userAgent;
+
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" &&
+     navigator.maxTouchPoints > 1);
+
+  let smsURL;
+
+  if (isIOS) {
+
+    // iPhone 문자 작성 화면
+    smsURL =
+      "sms:" + normalizedPhone +
+      "&body=" + encodedMessage;
+
+  } else {
+
+    // Android 문자 작성 화면
+    smsURL =
+      "sms:" + normalizedPhone +
+      "?body=" + encodedMessage;
+  }
 
   window.location.href = smsURL;
 }
-</script>
 
-<script>
-/* =========================
-   우클릭 및 개발자도구 단축키 방지
-   ========================= */
 
-document.addEventListener('contextmenu', function(e) {
-    e.preventDefault();
-    return false;
+/* 버튼 이벤트 */
+
+document.getElementById("sendButton")
+  .addEventListener("click", sendSMS);
+
+
+/* 우클릭 및 단축키 방지 */
+
+document.addEventListener("contextmenu", function(event) {
+  event.preventDefault();
 });
 
-document.addEventListener('keydown', function(e) {
+document.addEventListener("keydown", function(event) {
 
-    // F12
-    if (e.key === 'F12') {
-        e.preventDefault();
-        return false;
-    }
+  const key = event.key.toLowerCase();
 
-    // Ctrl + U (페이지 소스 보기)
-    if (e.ctrlKey && e.key.toLowerCase() === 'u') {
-        e.preventDefault();
-        return false;
-    }
-
-    // Ctrl + Shift + I (개발자 도구)
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') {
-        e.preventDefault();
-        return false;
-    }
-
-    // Ctrl + Shift + J (콘솔)
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') {
-        e.preventDefault();
-        return false;
-    }
-
-    // Ctrl + Shift + C (요소 선택)
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') {
-        e.preventDefault();
-        return false;
-    }
-
-    // Ctrl + S (페이지 저장)
-    if (e.ctrlKey && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        return false;
-    }
+  if (
+    event.key === "F12" ||
+    (event.ctrlKey && ["u", "s"].includes(key)) ||
+    (event.ctrlKey && event.shiftKey &&
+     ["i", "j", "c"].includes(key))
+  ) {
+    event.preventDefault();
+  }
 });
+
 </script>
 
-  
 </body>
 </html>
