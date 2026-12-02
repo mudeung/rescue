@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>🆘 무등산 산악사고 구조요청</title>
+
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#b71c1c">
+
+<!-- 카카오맵 SDK -->
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=ff9e145029506d6e4c72d1f2b01ea424&libraries=services"></script>
+
+<!-- 공유 링크 만료 확인 -->
+<script>
+(function () {
+    const params = new URLSearchParams(location.search);
+    const rawExpires = params.get("expires");
+
+    window.MUDEUNG_LINK_EXPIRED = false;
+
+    if (rawExpires === null) return;
+
+    if (!/^\d+$/.test(rawExpires)) {
+        window.MUDEUNG_LINK_EXPIRED = true;
+        return;
+    }
+
+    const expires = Number(rawExpires);
+
+    if (!Number.isSafeInteger(expires) || expires <= 0) {
+        window.MUDEUNG_LINK_EXPIRED = true;
+        return;
+    }
+
+    window.MUDEUNG_LINK_EXPIRED = Date.now() >= expires;
+})();
+</script>
+
+<!-- 만료된 링크 처리 -->
+<script>
+if (window.MUDEUNG_LINK_EXPIRED) {
+    document.write(`
+    <style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f5f5f5;
+        text-align: center;
+        padding: 40px 20px;
+    }
+    h2 { color: #b71c1c; }
+    </style>
+    `);
+}
+</script>
+</head>
+
+<body>
+
+<script>
+if (window.MUDEUNG_LINK_EXPIRED) {
+    document.write(`
+        <h2>링크 사용 기간 만료</h2>
+        <p>이 위치공유 링크는 만료되었습니다.</p>
+        <p>새로운 링크를 발급받아 접속해 주세요.</p>
+    `);
+} else {
+</script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+}
+
+header {
+    background: #b71c1c;
+    color: white;
+    padding: 14px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+section {
+    padding: 15px;
+}
+
+.info {
+    background: white;
+    padding: 14px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+
+#map {
+    width: 100%;
+    height: 450px;
+}
+
+#gpsInfo {
+    line-height: 1.7;
+    font-size: 15px;
+}
+
+.gps-title {
+    font-weight: bold;
+    color: #1565c0;
+}
+
+.address-box {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f1f8e9;
+    border-left: 4px solid #43a047;
+    border-radius: 5px;
+    line-height: 1.6;
+}
+
+.address-title {
+    color: #2e7d32;
+    font-weight: bold;
+}
+
+#addressText {
+    font-size: 14px;
+    color: #333;
+}
+
+.battery-box {
+    margin-top: 10px;
+    padding: 12px;
+    background: #fff8e1;
+    border-left: 4px solid #f9a825;
+    border-radius: 5px;
+    line-height: 1.7;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.battery-box.battery-low {
+    background: #ffebee;
+    border-left-color: #d32f2f;
+    color: #d32f2f;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+    background: #d32f2f;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:active {
+    transform: scale(.98);
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+#sendStatus {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #1565c0;
+    line-height: 1.7;
+    word-break: break-all;
+}
+
+.small {
+    font-size: 14px;
+    color: #555;
+    padding: 0 15px;
+    line-height: 1.7;
+}
+
+.consent-info {
+    padding: 0 15px;
+    margin-top: 10px;
+}
+
+.consent-title {
+    font-size: 14px;
+    font-weight: bold;
+    background: #f2f2f2;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.consent-detail {
+    display: none;
+    font-size: 13px;
+    margin-top: 8px;
+    padding: 10px;
+    background: #fafafa;
+    border-radius: 6px;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+    header {
+        font-size: 18px;
+    }
+
+    #map {
+        height: 400px;
+    }
+}
+</style>
+
+<header>
+    🆘 무등산 산악사고 구조요청
+</header>
+
+<div class="consent-info">
+
+    <div class="consent-title"
+         onclick="toggleConsent()">
+        📝 구조요청 위치정보 수집·이용 안내
+        (내용보기)
+    </div>
+
+    <div class="consent-detail" id="consentDetail">
+
+        <b>산악사고 등 긴급상황 발생 시 구조·구급 요청을 목적으로 운영됩니다.</b>
+
+        구조 요청 과정에서 GPS 위치정보, 휴대전화 번호,
+        구조요청 시간을 수집합니다.
+
+        수집된 정보는 신속한 구조·구급 활동 수행을 위한
+        용도에 한하여 사용됩니다.
+
+        <br><br>
+
+        <b>[문자 보내기]</b> 버튼을 눌러 구조요청 정보를
+        준비하고 문자 앱을 실행합니다.
+
+    </div>
+</div>
+
+<img
+    src="https://mudeung.github.io/rescue/logogomir1.png"
+    alt="달콩이 이미지"
+    style="display:block;margin:0 auto;max-width:100%;"
+>
+
+<section>
+    <div class="info">
+
+        <div id="gpsInfo">
+            📍 <b>위치 좌표 확인 중...</b>
+        </div>
+
+        <div class="address-box">
+            <div class="address-title">
+                🏠 현재 위치 주소
+            </div>
+
+            <div id="addressText">
+                주소 확인 중...
+            </div>
+        </div>
+
+        <div id="batteryInfo" class="battery-box">
+            🔋 배터리 잔량 확인 중...
+        </div>
+
+        <br>
+
+        <button id="sendButton"
+                onclick="sendSMSAndCall()">
+            ✉️ 문자 보내기 클릭
+        </button>
+
+        <div id="sendStatus"></div>
+
+    </div>
+</section>
+
+<div class="small">
+    ※ 생명보호를 위한 구조·구급 목적의 위치 문자전송
+    <br>
+    ※ <b>국립공원특수구조대·119산악구조대</b>에 연결됩니다.
+</div>
+
+<br>
+
+<div id="map"></div>
+
+<script>
+let map;
+let userMarker;
+let geocoder;
+
+let currentLat = null;
+let currentLng = null;
+let currentAddress = "주소 확인 중...";
+
+function toggleConsent() {
+    const detail = document.getElementById("consentDetail");
+
+    detail.style.display =
+        detail.style.display === "block"
+            ? "none"
+            : "block";
+}
+
+/* 카카오맵 초기화 */
+function initMap(lat = 35.131295, lng = 126.948047) {
+
+    if (!window.kakao || !kakao.maps) {
+        document.getElementById("map").textContent =
+            "카카오맵을 불러올 수 없습니다.";
+        return false;
+    }
+
+    const center = new kakao.maps.LatLng(lat, lng);
+
+    map = new kakao.maps.Map(
+        document.getElementById("map"),
+        {
+            center: center,
+            level: 3
+        }
+    );
+
+    userMarker = new kakao.maps.Marker({
+        map: map,
+        position: center
+    });
+
+    geocoder = new kakao.maps.services.Geocoder();
+
+    return true;
+}
+
+initMap();
+
+/* GPS 좌표 → 주소 */
+function getAddressFromGPS(lat, lng) {
+
+    if (!geocoder) return;
+
+    geocoder.coord2Address(lng, lat, function(result, status) {
+
+        if (status === kakao.maps.services.Status.OK && result[0]) {
+
+            const road = result[0].road_address;
+            const parcel = result[0].address;
+
+            currentAddress =
+                (road && road.address_name) ||
+                (parcel && parcel.address_name) ||
+                "주소를 확인할 수 없습니다.";
+
+        } else {
+            currentAddress = "주소를 확인할 수 없습니다.";
+        }
+
+        document.getElementById("addressText").textContent =
+            currentAddress;
+    });
+}
+
+/* GPS 실시간 추적 */
+if (navigator.geolocation) {
+
+    navigator.geolocation.watchPosition(
+
+        function(pos) {
+
+            currentLat = pos.coords.latitude;
+            currentLng = pos.coords.longitude;
+
+            const lat = Number(currentLat.toFixed(6));
+            const lng = Number(currentLng.toFixed(6));
+
+            const loc = new kakao.maps.LatLng(lat, lng);
+
+            if (map && userMarker) {
+                map.setCenter(loc);
+                userMarker.setPosition(loc);
+            }
+
+            document.getElementById("gpsInfo").innerHTML = `
+                📍 <span class="gps-title">위치 좌표</span>
+                <br>
+                위도: ${lat}
+                <br>
+                경도: ${lng}
+            `;
+
+            getAddressFromGPS(lat, lng);
+        },
+
+        function(error) {
+
+            console.error("GPS 오류:", error);
+
+            document.getElementById("gpsInfo").textContent =
+                "📍 위치 확인 실패 - 위치 권한을 허용해 주세요.";
+
+            document.getElementById("addressText").textContent =
+                "현재 위치를 확인할 수 없습니다.";
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 1000,
+            timeout: 15000
+        }
+    );
+
+} else {
+
+    document.getElementById("gpsInfo").textContent =
+        "GPS를 지원하지 않는 브라우저입니다.";
+}
+
+
+/* 배터리 정보 */
+let currentBatteryLevel = null;
+let currentBatteryCharging = null;
+let batteryManager = null;
+
+async function updateBatteryInfo() {
+
+    const element = document.getElementById("batteryInfo");
+
+    try {
+
+        if (!window.isSecureContext ||
+            typeof navigator.getBattery !== "function") {
+            throw new Error("배터리 API 미지원");
+        }
+
+        if (!batteryManager) {
+            batteryManager = await navigator.getBattery();
+        }
+
+        function update() {
+
+            currentBatteryLevel =
+                Math.round(batteryManager.level * 100);
+
+            currentBatteryCharging =
+                batteryManager.charging;
+
+            element.textContent =
+                `🔋 배터리 잔량: ${currentBatteryLevel}% · ` +
+                (currentBatteryCharging
+                    ? "⚡ 충전 중"
+                    : "🔌 충전 중 아님");
+
+            element.classList.toggle(
+                "battery-low",
+                currentBatteryLevel <= 20
+            );
+        }
+
+        update();
+
+        batteryManager.addEventListener("levelchange", update);
+        batteryManager.addEventListener("chargingchange", update);
+
+        return true;
+
+    } catch (error) {
+
+        currentBatteryLevel = null;
+        currentBatteryCharging = null;
+
+        element.textContent =
+            "🔋 배터리 정보를 확인할 수 없습니다.";
+
+        return false;
+    }
+}
+
+updateBatteryInfo();
+
+/* 구조대 문자 수신번호 5개 */
+const RESCUE_NUMBER = [
+    "01080020860",
+    "01066650113",
+    "01035000320",
+    "01031901187",
+    "01088601187"
+];
+
+/* Google Sheets API */
+const GOOGLE_SHEET_API =
+"https://script.google.com/macros/s/AKfycbwUbacHm34YkWh--zL_e590P6h4S5wQo3iF8tCVZu71ZaTunTwdZ1TMLVqkyuHu-izW/exec";
+
+const FIXED_CONTENT = "위치공유시스템에서 전송";
+
+/* 기기별 고유 코드 */
+function getShortDeviceCode() {
+
+    const key = "MUDEUNG_RESCUE_SHORT_DEVICE_CODE";
+
+    try {
+
+        let code = localStorage.getItem(key);
+
+        if (code && /^[0-9A-Z]{2}$/.test(code)) {
+            return code;
+        }
+
+        code = Math.floor(Math.random() * 1296)
+            .toString(36)
+            .toUpperCase()
+            .padStart(2, "0");
+
+        localStorage.setItem(key, code);
+
+        return code;
+
+    } catch (error) {
+
+        return Math.random().toString(36)
+            .substring(2, 4)
+            .toUpperCase();
+    }
+}
+
+const DEVICE_CODE = getShortDeviceCode();
+
+/* 전송번호 YYMMDDHHMM-XX */
+function createSendId() {
+
+    const now = new Date();
+
+    const year = String(now.getFullYear()).slice(-2);
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hour = String(now.getHours()).padStart(2, "0");
+    const minute = String(now.getMinutes()).padStart(2, "0");
+
+    return year + month + day + hour + minute +
+        "-" + DEVICE_CODE;
+}
+
+
+async function sendSMSAndCall() {
+
+    const button = document.getElementById("sendButton");
+    const status = document.getElementById("sendStatus");
+
+    if (button.disabled) return;
+
+    button.disabled = true;
+
+    try {
+
+        /* GPS 확인 */
+        if (currentLat === null || currentLng === null) {
+            alert("현재 GPS 위치를 확인할 수 없습니다.");
+            return;
+        }
+
+        /* 주소 확인 */
+        if (
+            !currentAddress ||
+            currentAddress === "주소 확인 중..." ||
+            currentAddress === "주소를 확인할 수 없습니다."
+        ) {
+            alert("현재 위치 주소를 확인한 후 다시 눌러주세요.");
+            return;
+        }
+
+        /* 배터리 정보 */
+        await updateBatteryInfo();
+
+        const batteryLevelToSend = currentBatteryLevel;
+        const batteryChargingToSend = currentBatteryCharging;
+
+        const batteryText =
+            batteryLevelToSend === null
+                ? "확인 불가"
+                : `${batteryLevelToSend}%`;
+
+        const lat = Number(currentLat.toFixed(6));
+        const lng = Number(currentLng.toFixed(6));
+
+        const sendId = createSendId();
+
+        const kakaoMapURL =
+            `https://map.kakao.com/link/map/${lat},${lng}`;
+
+        /* 문자 내용 */
+        const smsText =
+`🚨 [산악구조요청]
+
+🔢 전송번호:
+${sendId}
+
+📝 위치공유시스템에서 전송
+
+🔋 휴대전화 배터리:
+${batteryText}
+
+🏠 주소:
+${currentAddress}
+
+📍 위도:
+${lat}
+
+📍 경도:
+${lng}
+
+🗺 카카오맵:
+${kakaoMapURL}`;
+
+        /* Google Sheets 데이터 */
+        const sheetData = {
+
+            lat: lat,
+            lng: lng,
+            address: currentAddress,
+
+            kakaoMapURL: kakaoMapURL,
+            mapURL: kakaoMapURL,
+
+            type: FIXED_CONTENT,
+            condition: FIXED_CONTENT,
+
+            sendId: sendId,
+
+            batteryLevel: batteryText,
+
+            batteryPercent:
+                batteryLevelToSend === null
+                    ? ""
+                    : batteryLevelToSend,
+
+            batteryCharging:
+                batteryChargingToSend === null
+                    ? "확인 불가"
+                    : batteryChargingToSend
+                        ? "충전 중"
+                        : "충전 중 아님",
+
+            symptom: "-",
+            phone: "-"
+        };
+
+        /* Google Sheets 저장 요청 */
+        const sheetPromise = fetch(GOOGLE_SHEET_API, {
+
+            method: "POST",
+            mode: "no-cors",
+
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+
+            body: JSON.stringify(sheetData)
+
+        }).catch(error => {
+            console.error("Google Sheets 오류:", error);
+        });
+
+        status.innerHTML =
+            "✅ 구조요청 정보 준비 완료" +
+            "<br>🔢 전송번호: " + sendId +
+            "<br>📋 문자 앱에서 수신번호와 내용을 확인해 주세요.";
+
+        /* 운영체제 확인 */
+        const ua = navigator.userAgent;
+
+        const isIOS =
+            /iPhone|iPad|iPod/i.test(ua) ||
+            (navigator.platform === "MacIntel" &&
+             navigator.maxTouchPoints > 1);
+
+        const isAndroid = /Android/i.test(ua);
+
+        const encodedBody = encodeURIComponent(smsText);
+
+        let smsURL;
+
+        if (isIOS) {
+
+            /*
+             iPhone Safari
+             iOS는 수신번호 여러 개를
+             쉼표로 구분하는 방식을 사용
+            */
+
+            smsURL =
+                `sms:${RESCUE_NUMBER.join(",")}&body=${encodedBody}`;
+
+        } else if (isAndroid) {
+
+            /*
+             Galaxy Chrome
+             Android는 ?body= 형식 사용
+            */
+
+            smsURL =
+                `sms:${RESCUE_NUMBER.join(",")}?body=${encodedBody}`;
+
+        } else {
+
+            alert(
+                "모바일에서 문자 기능을 이용해 주세요.\n\n" +
+                smsText
+            );
+
+            return;
+        }
+
+        /*
+         문자 앱 실행
+         실제 발송은 사용자가 문자 앱에서 확인 후 진행
+        */
+
+        window.location.href = smsURL;
+
+        /*
+         저장 요청은 문자 앱 이동과 독립적으로 시작됨.
+         no-cors 응답은 저장 성공 여부를 확인할 수 없음.
+        */
+
+    } catch (error) {
+
+        console.error("구조요청 오류:", error);
+
+        alert("구조요청 정보를 준비하는 중 오류가 발생했습니다.");
+
+    } finally {
+
+        setTimeout(function() {
+            button.disabled = false;
+        }, 3000);
+    }
+}
+</script>
+
+</body>
+</html>
