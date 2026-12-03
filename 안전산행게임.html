@@ -1,0 +1,1368 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>국립공원 안전산행 대작전</title>
+</head>
+<body>
+
+<div id="game-container">
+
+  <header class="header">
+    <h1>🏔️ 국립공원 안전산행 대작전</h1>
+    <p>SAFE HIKING ADVENTURE</p>
+  </header>
+
+  <!-- 게임 정보 -->
+  <div class="status-bar">
+    <div>점수 <span id="score">0</span></div>
+    <div>체력 <span id="life">❤️❤️❤️</span></div>
+    <div>안전점수 <span id="safety">100</span></div>
+    <div>STAGE <span id="stage">1</span></div>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="game-screen">
+
+    <canvas id="gameCanvas" width="900" height="450"></canvas>
+
+    <!-- 시작 화면 -->
+    <div id="start-screen" class="overlay">
+      <h2>MISSION START!</h2>
+      <p>안전하게 정상까지 도전하라!</p>
+      <p>안전수칙을 지키면 보너스 점수 획득!</p>
+      <button onclick="startGame()">게임 시작</button>
+    </div>
+
+    <!-- 미션 화면 -->
+    <div id="mission-screen" class="overlay hidden">
+      <div class="mission-box">
+        <h2 id="mission-title">안전 미션</h2>
+        <p id="mission-question"></p>
+        <div id="mission-options"></div>
+      </div>
+    </div>
+
+    <!-- 게임 오버 -->
+    <div id="game-over" class="overlay hidden">
+      <h2>GAME OVER</h2>
+      <p>안전한 산행을 위해 다시 도전하세요!</p>
+      <button onclick="restartGame()">다시 도전</button>
+    </div>
+
+    <!-- 클리어 화면 -->
+    <div id="clear-screen" class="overlay hidden">
+      <h2>🏆 MISSION CLEAR!</h2>
+      <p id="final-score"></p>
+      <p id="final-grade"></p>
+      <button onclick="restartGame()">다시 플레이</button>
+    </div>
+
+  </div>
+
+
+<div class="sound-panel">
+  <button id="soundBtn" onclick="toggleSound()">
+    🔊 소리 켜기
+  </button>
+  <label>
+    음량
+    <input type="range" id="volumeControl"
+      min="0" max="100" value="50">
+  </label>
+</div>
+
+
+  <!-- 조작 안내 -->
+  <div class="guide">
+    <p>← → 이동 | SPACE 점프 | ↓ 숙이기</p>
+  </div>
+
+  <!-- 모바일 버튼 -->
+  <div class="mobile-controls">
+    <button id="leftBtn">◀</button>
+    <button id="downBtn">▼</button>
+    <button id="jumpBtn">▲</button>
+    <button id="rightBtn">▶</button>
+  </div>
+
+  <!-- 안전 메시지 -->
+  <footer>
+    국립공원 안전산행! 준비는 철저하게, 산행은 안전하게!
+  </footer>
+
+</div>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #101827;
+  color: white;
+  font-family: monospace;
+  text-align: center;
+}
+
+#game-container {
+  max-width: 1000px;
+  width: 100%;
+  margin: auto;
+  padding: 15px;
+  background: #1c2c42;
+  border: 4px solid #f5c542;
+  border-radius: 12px;
+}
+
+.header h1 {
+  color: #f5c542;
+  font-size: 28px;
+  text-shadow: 3px 3px #654321;
+}
+
+.header p {
+  color: #a9d7b4;
+  letter-spacing: 4px;
+}
+
+.status-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  background: #091321;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 2px solid #52647c;
+  font-size: 14px;
+}
+
+.status-bar span {
+  display: block;
+  margin-top: 5px;
+  color: #ffdb4d;
+  font-weight: bold;
+}
+
+#game-screen {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border: 4px solid white;
+  background: #75c9ef;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(5, 15, 30, 0.88);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.overlay h2 {
+  color: #ffdb4d;
+  font-size: 32px;
+}
+
+.overlay p {
+  color: white;
+  line-height: 1.6;
+}
+
+button {
+  background: #e84a35;
+  color: white;
+  border: 3px solid white;
+  padding: 12px 20px;
+  font-weight: bold;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 5px;
+  box-shadow: 4px 4px #742a20;
+}
+
+button:hover {
+  background: #ff704d;
+}
+
+.mission-box {
+  width: 100%;
+  max-width: 560px;
+}
+
+#mission-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#mission-options button {
+  width: 100%;
+  background: #236b54;
+  font-size: 14px;
+}
+
+.guide {
+  color: #ffdb4d;
+  margin: 15px;
+}
+
+.mobile-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 15px;
+}
+
+.mobile-controls button {
+  width: 60px;
+  height: 55px;
+  padding: 5px;
+  touch-action: none;
+}
+
+footer {
+  color: #a9d7b4;
+  font-size: 13px;
+  padding: 15px;
+}
+
+@media(max-width:600px) {
+  body {
+    padding: 5px;
+  }
+
+  #game-container {
+    padding: 7px;
+  }
+
+  .header h1 {
+    font-size: 19px;
+  }
+
+  .status-bar {
+    font-size: 10px;
+    padding: 7px 2px;
+  }
+
+  .overlay h2 {
+    font-size: 22px;
+  }
+
+  .overlay p {
+    font-size: 12px;
+  }
+
+  .mobile-controls {
+    gap: 8px;
+  }
+}
+
+/* 모바일 터치 최적화 */
+#game-screen {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  touch-action: none;
+}
+
+/* 모바일 조작 버튼 */
+.mobile-controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 15px auto;
+}
+
+.mobile-controls button {
+  width: 65px;
+  height: 60px;
+  font-size: 25px;
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 모바일 화면 최적화 */
+@media (max-width: 600px) {
+  #game-container {
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+  }
+
+  .mobile-controls button {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+
+.sound-panel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 12px;
+  color: #ffdb4d;
+}
+
+.sound-panel input {
+  width: 100px;
+}
+
+</style>
+
+<script>
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const WIDTH = 900;
+const HEIGHT = 450;
+const GROUND = 370;
+
+let gameRunning = false;
+let paused = false;
+
+let score = 0;
+let life = 3;
+let safety = 100;
+let stage = 1;
+let frame = 0;
+let cameraX = 0;
+let distance = 0;
+
+const keys = {};
+
+const player = {
+  x: 120,
+  y: GROUND - 48,
+  width: 35,
+  height: 48,
+  velocityY: 0,
+  speed: 4,
+  jumping: false,
+  ducking: false,
+  invincible: 0
+};
+
+let obstacles = [];
+let items = [];
+let particles = [];
+
+const stageNames = [
+  "출발 준비",
+  "숲속 탐방로",
+  "위험 구간",
+  "기상 악화",
+  "정상과 안전한 하산"
+];
+
+const itemTypes = {
+  water: {
+    name: "물병",
+    color: "#37b8ee",
+    points: 100
+  },
+  firstaid: {
+    name: "구급상자",
+    color: "#ffffff",
+    points: 150
+  },
+  map: {
+    name: "탐방지도",
+    color: "#e8c36b",
+    points: 100
+  },
+  snack: {
+    name: "간식",
+    color: "#e88a42",
+    points: 100
+  }
+};
+
+function updateStatus() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("life").textContent =
+    "❤️".repeat(Math.max(0, life));
+  document.getElementById("safety").textContent = safety;
+  document.getElementById("stage").textContent = stage;
+}
+
+function addScore(value) {
+  score += value;
+  updateStatus();
+}
+
+function drawPlayer() {
+  const x = player.x - cameraX;
+  const y = player.y;
+
+  if (player.invincible > 0 && frame % 8 < 4) {
+    return;
+  }
+
+  const h = player.ducking ? 30 : 48;
+
+  // 배낭
+  ctx.fillStyle = "#236b45";
+  ctx.fillRect(x, y + 20, 9, 18);
+
+  // 얼굴
+  ctx.fillStyle = "#ffcc99";
+  ctx.fillRect(x + 8, y, 22, 18);
+
+  // 모자
+  ctx.fillStyle = "#f5c542";
+  ctx.fillRect(x + 5, y - 4, 28, 7);
+
+  // 몸통
+  ctx.fillStyle = "#e84935";
+  ctx.fillRect(x + 6, y + 18, 26, h - 28);
+
+  // 다리
+  ctx.fillStyle = "#263b59";
+  ctx.fillRect(x + 8, y + h - 10, 8, 10);
+  ctx.fillRect(x + 23, y + h - 10, 8, 10);
+}
+
+function jump() {
+  if (
+    gameRunning &&
+    !paused &&
+    !player.jumping
+  ) {
+    player.velocityY = -13;
+    player.jumping = true;
+  }
+}
+
+function updatePlayer() {
+  if (keys["ArrowRight"]) {
+    player.x += player.speed;
+  }
+
+  if (keys["ArrowLeft"]) {
+    player.x -= player.speed;
+  }
+
+  player.ducking = !!keys["ArrowDown"];
+
+  player.x = Math.max(0, player.x);
+
+  player.velocityY += 0.6;
+  player.y += player.velocityY;
+
+  if (player.y + player.height >= GROUND) {
+    player.y = GROUND - player.height;
+    player.velocityY = 0;
+    player.jumping = false;
+  }
+
+  // 카메라 추적
+  if (player.x - cameraX > 400) {
+    cameraX = player.x - 400;
+  }
+
+  distance = Math.floor(player.x / 10);
+
+  if (player.invincible > 0) {
+    player.invincible--;
+  }
+}
+
+
+/* ==================================
+   RETRO NATIONAL PARK BACKGROUND
+================================== */
+
+// 하늘과 구름
+function drawSky() {
+  const storm = stage === 4;
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 370);
+
+  if (storm) {
+    sky.addColorStop(0, "#394c65");
+    sky.addColorStop(1, "#8796a1");
+  } else {
+    sky.addColorStop(0, "#42a5d9");
+    sky.addColorStop(0.7, "#a8dff0");
+    sky.addColorStop(1, "#e6f4d5");
+  }
+
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // 태양
+  if (!storm) {
+    ctx.fillStyle = "#fff0a0";
+    ctx.fillRect(715, 65, 55, 55);
+
+    ctx.fillStyle = "#ffe16b";
+    ctx.fillRect(725, 55, 35, 75);
+    ctx.fillRect(705, 75, 75, 35);
+  }
+
+  // 구름
+  for (let i = 0; i < 6; i++) {
+    let x = (
+      i * 210 - cameraX * 0.12 + frame * (storm ? 0.7 : 0.25)
+    ) % 1100;
+
+    if (x < -100) x += 1100;
+
+    drawCloud(x, 65 + (i % 3) * 35, storm);
+  }
+}
+
+function drawCloud(x, y, storm) {
+  ctx.fillStyle = storm ? "#657589" : "#ffffff";
+
+  ctx.fillRect(x, y + 10, 65, 20);
+  ctx.fillRect(x + 12, y, 25, 20);
+  ctx.fillRect(x + 35, y + 3, 25, 20);
+  ctx.fillRect(x + 20, y - 5, 25, 15);
+}
+
+// 웅장한 산맥
+function drawMountains() {
+  // 먼 산
+  ctx.fillStyle = "#8baab0";
+
+  for (let i = 0; i < 5; i++) {
+    let x = i * 280 - (cameraX * 0.12 % 1400);
+
+    ctx.beginPath();
+    ctx.moveTo(x - 100, 300);
+    ctx.lineTo(x + 80, 100);
+    ctx.lineTo(x + 170, 205);
+    ctx.lineTo(x + 245, 125);
+    ctx.lineTo(x + 380, 300);
+    ctx.fill();
+  }
+
+  // 눈 덮인 봉우리
+  ctx.fillStyle = "#f4f7ef";
+
+  for (let i = 0; i < 5; i++) {
+    let x = i * 280 - (cameraX * 0.12 % 1400);
+
+    ctx.beginPath();
+    ctx.moveTo(x + 55, 130);
+    ctx.lineTo(x + 80, 100);
+    ctx.lineTo(x + 110, 145);
+    ctx.lineTo(x + 88, 137);
+    ctx.lineTo(x + 80, 150);
+    ctx.fill();
+  }
+
+  // 중간 산맥
+  ctx.fillStyle = "#527e68";
+
+  for (let i = 0; i < 5; i++) {
+    let x = i * 320 - (cameraX * 0.28 % 1600);
+
+    ctx.beginPath();
+    ctx.moveTo(x - 50, 330);
+    ctx.lineTo(x + 150, 155);
+    ctx.lineTo(x + 330, 330);
+    ctx.fill();
+  }
+
+  // 산 그림자
+  ctx.fillStyle = "#365e52";
+
+  for (let i = 0; i < 5; i++) {
+    let x = i * 320 - (cameraX * 0.28 % 1600);
+
+    ctx.beginPath();
+    ctx.moveTo(x + 150, 155);
+    ctx.lineTo(x + 330, 330);
+    ctx.lineTo(x + 150, 330);
+    ctx.fill();
+  }
+}
+
+// 울창한 소나무
+function drawPine(x, y, size) {
+  // 나무 기둥
+  ctx.fillStyle = "#69452d";
+  ctx.fillRect(x + size * 0.42, y, size * 0.16, size);
+
+  // 나뭇잎
+  ctx.fillStyle = "#174d3a";
+
+  for (let i = 0; i < 3; i++) {
+    let top = y - i * size * 0.3;
+
+    ctx.beginPath();
+    ctx.moveTo(x + size / 2, top - size * 0.55);
+    ctx.lineTo(x, top + size * 0.35);
+    ctx.lineTo(x + size, top + size * 0.35);
+    ctx.fill();
+  }
+
+  // 밝은 나뭇잎
+  ctx.fillStyle = "#327b50";
+  ctx.fillRect(x + size * 0.15, y - size * 0.1, size * 0.2, size * 0.12);
+}
+
+// 숲 배경
+function drawForest() {
+  for (let i = 0; i < 16; i++) {
+    let x = (
+      i * 100 - cameraX * 0.55 % 1600
+    );
+
+    if (x < -100) x += 1600;
+
+    drawPine(
+      x,
+      270 + (i % 3) * 15,
+      55 + (i % 3) * 12
+    );
+  }
+}
+
+// 탐방로 바닥
+function drawTrail() {
+  // 흙길
+  ctx.fillStyle = "#765039";
+  ctx.fillRect(0, 370, WIDTH, 80);
+
+  // 잔디
+  ctx.fillStyle = "#4c9b50";
+  ctx.fillRect(0, 370, WIDTH, 9);
+
+  // 잔디 하이라이트
+  ctx.fillStyle = "#91bd58";
+
+  for (let i = 0; i < 40; i++) {
+    let x = (i * 35 - cameraX * 0.9 % 900);
+
+    ctx.fillRect(x, 373, 8, 3);
+  }
+
+  // 탐방로 돌
+  ctx.fillStyle = "#ad9578";
+
+  for (let i = 0; i < 18; i++) {
+    let x = (i * 90 - cameraX * 0.9 % 900);
+
+    ctx.fillRect(x, 400 + (i % 3) * 10, 22, 6);
+  }
+
+  // 작은 꽃
+  for (let i = 0; i < 12; i++) {
+    let x = (i * 130 - cameraX * 0.8 % 1200);
+
+    ctx.fillStyle = i % 2 ? "#ffdc65" : "#ff8da0";
+    ctx.fillRect(x, 365, 5, 5);
+  }
+}
+
+// 날씨 효과
+function drawWeather() {
+  if (stage === 4) {
+    // 비
+    ctx.strokeStyle = "rgba(210,230,255,0.65)";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 65; i++) {
+      let x = (i * 37 + frame * 5) % WIDTH;
+      let y = (i * 53 + frame * 8) % HEIGHT;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 5, y + 15);
+      ctx.stroke();
+    }
+
+    // 번개
+    if (frame % 180 < 5) {
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
+  }
+}
+
+// 전체 배경 통합
+function drawBackground() {
+  drawSky();
+  drawMountains();
+  drawForest();
+  drawTrail();
+  drawWeather();
+}
+
+function createObstacle(x, type) {
+  obstacles.push({
+    x,
+    y: GROUND - (type === "branch" ? 65 : 30),
+    width: type === "branch" ? 55 : 35,
+    height: type === "branch" ? 15 : 30,
+    type,
+    hit: false
+  });
+}
+
+function createItem(x, type) {
+  items.push({
+    x,
+    y: GROUND - 75,
+    width: 25,
+    height: 25,
+    type
+  });
+}
+
+function drawObjects() {
+  obstacles.forEach(o => {
+    let x = o.x - cameraX;
+
+    if (x < -100 || x > WIDTH + 100) return;
+
+    ctx.fillStyle =
+      o.type === "rock" ? "#626262" :
+      o.type === "branch" ? "#794e2d" :
+      "#e5a33c";
+
+    ctx.fillRect(x, o.y, o.width, o.height);
+  });
+
+  items.forEach(item => {
+    let x = item.x - cameraX;
+
+    if (x < -50 || x > WIDTH + 50) return;
+
+    ctx.fillStyle = itemTypes[item.type].color;
+    ctx.fillRect(x, item.y, item.width, item.height);
+
+    ctx.fillStyle = "#222";
+    ctx.font = "16px monospace";
+
+    const symbols = {
+      water: "W",
+      firstaid: "+",
+      map: "M",
+      snack: "S"
+    };
+
+    ctx.fillText(symbols[item.type], x + 6, item.y + 18);
+  });
+}
+
+function hit(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+function updateObjects() {
+  const playerBox = {
+    x: player.x,
+    y: player.y,
+    width: player.width,
+    height: player.ducking ? 30 : player.height
+  };
+
+  obstacles.forEach(o => {
+    if (o.hit) return;
+
+    if (hit(playerBox, o)) {
+      o.hit = true;
+
+      if (player.invincible === 0) {
+        life--;
+        safety = Math.max(0, safety - 10);
+        player.invincible = 80;
+
+        updateStatus();
+
+        if (life <= 0) {
+          endGame();
+        }
+      }
+    }
+  });
+
+  items = items.filter(item => {
+    if (hit(playerBox, item)) {
+      addScore(itemTypes[item.type].points);
+
+      if (item.type === "firstaid") {
+        life = Math.min(3, life + 1);
+      }
+
+      if (item.type === "water") {
+        safety = Math.min(100, safety + 5);
+      }
+
+      updateStatus();
+      return false;
+    }
+
+    return true;
+  });
+
+  obstacles = obstacles.filter(o => !o.hit && o.x > cameraX - 100);
+  items = items.filter(i => i.x > cameraX - 100);
+}
+
+const missions = [
+  {
+    title: "🎒 출발 전 준비",
+    question: "산행을 시작하기 전에 가장 먼저 해야 할 일은?",
+    options: [
+      "A. 준비물과 기상정보 확인",
+      "B. 바로 정상으로 출발",
+      "C. 물 없이 가볍게 출발"
+    ],
+    answer: 0,
+    explanation: "산행 전 기상정보, 체력, 준비물을 확인해야 합니다."
+  },
+  {
+    title: "🥾 탐방로 안전",
+    question: "탐방로를 벗어나고 싶을 때 올바른 행동은?",
+    options: [
+      "A. 지름길로 이동한다",
+      "B. 지정된 탐방로를 이용한다",
+      "C. 출입금지 구역으로 이동한다"
+    ],
+    answer: 1,
+    explanation: "지정된 탐방로를 이용해야 길을 잃거나 위험에 노출되는 일을 줄일 수 있습니다."
+  },
+  {
+    title: "🪨 낙석 위험",
+    question: "낙석 위험 구간에서는 어떻게 해야 할까요?",
+    options: [
+      "A. 주변을 살피며 신속히 통과한다",
+      "B. 바위 아래에서 휴식한다",
+      "C. 돌을 아래로 굴려본다"
+    ],
+    answer: 0,
+    explanation: "낙석 위험 구간에서는 주변을 살피고 안내에 따라 안전하게 통과합니다."
+  },
+  {
+    title: "🌧️ 기상 악화",
+    question: "갑자기 폭우와 강풍이 시작됐다면?",
+    options: [
+      "A. 정상까지 계속 올라간다",
+      "B. 계곡으로 내려가 비를 피한다",
+      "C. 산행을 중단하고 안전한 대피 장소로 이동한다"
+    ],
+    answer: 2,
+    explanation: "기상 악화 시 무리한 산행을 중단하고 안전한 대피 장소와 안내를 따라야 합니다."
+  },
+  {
+    title: "🐿️ 야생동물 보호",
+    question: "산에서 야생동물을 만났을 때 올바른 행동은?",
+    options: [
+      "A. 먹이를 준다",
+      "B. 안전거리를 유지하고 자극하지 않는다",
+      "C. 가까이 다가가 사진을 찍는다"
+    ],
+    answer: 1,
+    explanation: "야생동물에게 먹이를 주지 말고 안전거리를 유지해야 합니다."
+  },
+  {
+    title: "🏁 안전한 하산",
+    question: "하산할 때 가장 중요한 것은?",
+    options: [
+      "A. 서둘러 내려가기",
+      "B. 체력과 보행 상태를 살피며 천천히 이동하기",
+      "C. 일행과 떨어져 이동하기"
+    ],
+    answer: 1,
+    explanation: "하산할 때도 체력을 관리하고 일행과 함께 안전하게 이동해야 합니다."
+  }
+];
+
+let missionIndex = 0;
+let missionOpen = false;
+
+function showMission(index) {
+  if (!gameRunning || missionOpen) return;
+
+  missionIndex = index;
+  missionOpen = true;
+  paused = true;
+
+  const mission = missions[index];
+
+  document.getElementById("mission-title").textContent =
+    mission.title;
+
+  document.getElementById("mission-question").textContent =
+    mission.question;
+
+  const options = document.getElementById("mission-options");
+
+  options.innerHTML = "";
+
+  mission.options.forEach((option, i) => {
+    const button = document.createElement("button");
+
+    button.textContent = option;
+
+    button.onclick = () => answerMission(i);
+
+    options.appendChild(button);
+  });
+
+  document.getElementById("mission-screen")
+    .classList.remove("hidden");
+}
+
+function answerMission(choice) {
+  const mission = missions[missionIndex];
+
+  const correct = choice === mission.answer;
+
+  if (correct) {
+    score += 200;
+    safety = Math.min(100, safety + 10);
+  } else {
+    safety = Math.max(0, safety - 10);
+  }
+
+  updateStatus();
+
+  const options = document.getElementById("mission-options");
+
+  options.innerHTML = `
+    <p style="color:${correct ? '#8dffae' : '#ff9999'}">
+      ${correct ? "정답입니다! +200점" : "아쉽습니다! 안전점수 -10"}
+    </p>
+    <p>${mission.explanation}</p>
+    <button id="continue-btn">계속 진행</button>
+  `;
+
+  document.getElementById("continue-btn")
+    .onclick = () => {
+      document.getElementById("mission-screen")
+        .classList.add("hidden");
+
+      missionOpen = false;
+      paused = false;
+    };
+}
+
+const stageEvents = [
+  { distance: 0, type: "start" },
+  { distance: 400, type: "mission", index: 0 },
+  { distance: 900, type: "mission", index: 1 },
+  { distance: 1400, type: "mission", index: 2 },
+  { distance: 1900, type: "mission", index: 3 },
+  { distance: 2400, type: "mission", index: 4 },
+  { distance: 2900, type: "mission", index: 5 }
+];
+
+let completedEvents = [];
+
+function updateStage() {
+  if (distance < 900) stage = 1;
+  else if (distance < 1400) stage = 2;
+  else if (distance < 1900) stage = 3;
+  else if (distance < 2400) stage = 4;
+  else stage = 5;
+
+  updateStatus();
+
+  stageEvents.forEach(event => {
+    if (
+      event.type === "mission" &&
+      distance >= event.distance &&
+      !completedEvents.includes(event.index)
+    ) {
+      completedEvents.push(event.index);
+      showMission(event.index);
+    }
+  });
+}
+
+function spawnObjects() {
+  if (frame % 110 === 0) {
+    const types = ["rock", "branch"];
+
+    const type = types[
+      Math.floor(Math.random() * types.length)
+    ];
+
+    createObstacle(player.x + 650, type);
+  }
+
+  if (frame % 180 === 0) {
+    const types = ["water", "firstaid", "map", "snack"];
+
+    const type = types[
+      Math.floor(Math.random() * types.length)
+    ];
+
+    createItem(player.x + 650, type);
+  }
+}
+
+function drawStageInfo() {
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 18px monospace";
+
+  ctx.fillText(
+    stageNames[stage - 1],
+    20,
+    35
+  );
+
+  ctx.font = "14px monospace";
+
+  ctx.fillText(
+    "DISTANCE: " + distance + "m",
+    20,
+    58
+  );
+}
+
+function checkClear() {
+  if (distance >= 3300) {
+    clearGame();
+  }
+}
+
+function gameLoop() {
+  if (!gameRunning) return;
+
+  if (!paused) {
+    frame++;
+
+    updatePlayer();
+
+    if (frame % 3 === 0) {
+      spawnObjects();
+    }
+
+    updateObjects();
+    updateStage();
+
+    if (!gameRunning) return;
+
+    if (safety <= 0) {
+      endGame();
+      return;
+    }
+
+    checkClear();
+
+    if (!gameRunning) return;
+  }
+
+  drawBackground();
+  drawStageInfo();
+  drawObjects();
+  drawPlayer();
+
+  if (gameRunning) {
+    requestAnimationFrame(gameLoop);
+  }
+}
+
+function startGame() {
+  score = 0;
+  life = 3;
+  safety = 100;
+  stage = 1;
+  frame = 0;
+  cameraX = 0;
+  distance = 0;
+
+  obstacles = [];
+  items = [];
+  particles = [];
+
+  completedEvents = [];
+  missionOpen = false;
+  paused = false;
+
+  player.x = 120;
+  player.y = GROUND - player.height;
+  player.velocityY = 0;
+  player.jumping = false;
+  player.ducking = false;
+  player.invincible = 0;
+
+  updateStatus();
+
+  document.getElementById("start-screen")
+    .classList.add("hidden");
+
+  document.getElementById("game-over")
+    .classList.add("hidden");
+
+  document.getElementById("clear-screen")
+    .classList.add("hidden");
+
+  document.getElementById("mission-screen")
+    .classList.add("hidden");
+
+  gameRunning = true;
+
+  gameLoop();
+}
+
+function endGame() {
+  gameRunning = false;
+
+  document.getElementById("game-over")
+    .classList.remove("hidden");
+}
+
+function clearGame() {
+  gameRunning = false;
+
+  document.getElementById("final-score").textContent =
+    "최종 점수 : " + score + "점";
+
+  let grade;
+
+  if (safety >= 90) {
+    grade = "S등급 - 국립공원 안전산행 마스터!";
+  } else if (safety >= 70) {
+    grade = "A등급 - 안전산행 베테랑!";
+  } else {
+    grade = "B등급 - 안전산행 도전자!";
+  }
+
+  document.getElementById("final-grade").textContent = grade;
+
+  document.getElementById("clear-screen")
+    .classList.remove("hidden");
+}
+
+function restartGame() {
+  startGame();
+}
+
+// 키보드 입력
+document.addEventListener("keydown", e => {
+  if (
+    ["ArrowLeft", "ArrowRight", "ArrowDown", "Space"].includes(e.code)
+  ) {
+    e.preventDefault();
+  }
+
+  keys[e.code] = true;
+
+  if (e.code === "Space") jump();
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.code] = false;
+});
+
+
+/* 모바일 터치 조작 */
+
+function bindControl(id, code) {
+  const btn = document.getElementById(id);
+
+  function press(e) {
+    e.preventDefault();
+
+    keys[code] = true;
+
+    if (code === "Space") {
+      jump();
+    }
+  }
+
+  function release(e) {
+    e.preventDefault();
+    keys[code] = false;
+  }
+
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("lostpointercapture", release);
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+}
+
+bindControl("leftBtn", "ArrowLeft");
+bindControl("rightBtn", "ArrowRight");
+bindControl("downBtn", "ArrowDown");
+bindControl("jumpBtn", "Space");
+
+/* 화면 터치 및 스와이프 */
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener("pointerdown", e => {
+  if (!gameRunning || paused) return;
+
+  e.preventDefault();
+
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+});
+
+canvas.addEventListener("pointerup", e => {
+  if (!gameRunning || paused) return;
+
+  e.preventDefault();
+
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+    jump();
+    return;
+  }
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 0) {
+      player.x += 60;
+    } else {
+      player.x -= 60;
+    }
+  } else if (dy < -20) {
+    jump();
+  } else if (dy > 20) {
+    player.ducking = true;
+
+    setTimeout(() => {
+      player.ducking = false;
+    }, 500);
+  }
+
+  player.x = Math.max(0, player.x);
+});
+
+canvas.addEventListener("contextmenu", e => {
+  e.preventDefault();
+});
+
+// 최초 화면
+drawBackground();
+drawPlayer();
+
+
+/* 자연의 소리 시스템 */
+
+let soundEnabled = false;
+let audioContext = null;
+let masterGain = null;
+
+function initAudio() {
+  if (!audioContext) {
+    audioContext = new (
+      window.AudioContext ||
+      window.webkitAudioContext
+    )();
+
+    masterGain = audioContext.createGain();
+    masterGain.connect(audioContext.destination);
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+
+  masterGain.gain.value =
+    document.getElementById("volumeControl").value / 100;
+}
+
+function toggleSound() {
+  initAudio();
+
+  soundEnabled = !soundEnabled;
+
+  document.getElementById("soundBtn").textContent =
+    soundEnabled ? "🔊 소리 끄기" : "🔇 소리 켜기";
+
+  if (soundEnabled) {
+    playNatureSound();
+  }
+}
+
+document.getElementById("volumeControl")
+  .addEventListener("input", e => {
+    if (masterGain) {
+      masterGain.gain.value = e.target.value / 100;
+    }
+  });
+
+// 간단한 바람 소리 생성
+function playNatureSound() {
+  if (!soundEnabled || !audioContext) return;
+
+  const duration = 2;
+  const buffer = audioContext.createBuffer(
+    1,
+    audioContext.sampleRate * duration,
+    audioContext.sampleRate
+  );
+
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.15;
+  }
+
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
+
+  source.buffer = buffer;
+  source.loop = true;
+
+  filter.type = "lowpass";
+  filter.frequency.value = 350;
+
+  gain.gain.value = 0.15;
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+
+  source.start();
+
+  window.natureSource = source;
+}
+
+</script>
+
+</body>
+</html>
