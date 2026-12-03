@@ -97,49 +97,59 @@
 
 <style>
 
+/* 전체 초기화 */
 * {
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
-  padding: 15px;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
   background: #101827;
   color: white;
   font-family: monospace;
   text-align: center;
+  overflow-x: hidden;
 }
 
+/* 게임 컨테이너 */
 #game-container {
-  max-width: 1000px;
-  width: 100%;
-  margin: auto;
-  padding: 15px;
+  width: min(96%, 1200px);
+  margin: 15px auto;
+  padding: clamp(6px, 1.5vw, 18px);
   background: #1c2c42;
   border: 4px solid #f5c542;
   border-radius: 12px;
 }
 
+/* 제목 */
 .header h1 {
   color: #f5c542;
-  font-size: 28px;
+  font-size: clamp(17px, 3vw, 32px);
   text-shadow: 3px 3px #654321;
 }
 
 .header p {
   color: #a9d7b4;
-  letter-spacing: 4px;
+  font-size: clamp(10px, 1.5vw, 15px);
+  letter-spacing: 3px;
 }
 
+/* 상태창 */
 .status-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   background: #091321;
-  padding: 12px;
+  padding: clamp(6px, 1.5vw, 14px);
   margin-bottom: 10px;
   border: 2px solid #52647c;
-  font-size: 14px;
+  font-size: clamp(10px, 1.5vw, 16px);
 }
 
 .status-bar span {
@@ -149,21 +159,25 @@ body {
   font-weight: bold;
 }
 
+/* 게임 화면 */
 #game-screen {
   position: relative;
-  overflow: hidden;
   width: 100%;
-  border: 4px solid white;
+  overflow: hidden;
+  border: 3px solid white;
   background: #75c9ef;
+  touch-action: none;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 2 / 1;
   image-rendering: pixelated;
 }
 
+/* 오버레이 */
 .overlay {
   position: absolute;
   inset: 0;
@@ -173,7 +187,7 @@ canvas {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 20px;
+  padding: 2%;
 }
 
 .hidden {
@@ -182,162 +196,95 @@ canvas {
 
 .overlay h2 {
   color: #ffdb4d;
-  font-size: 32px;
+  font-size: clamp(18px, 4vw, 36px);
 }
 
 .overlay p {
   color: white;
+  font-size: clamp(11px, 1.8vw, 17px);
   line-height: 1.6;
 }
 
+/* 버튼 */
 button {
   background: #e84a35;
   color: white;
-  border: 3px solid white;
-  padding: 12px 20px;
+  border: 2px solid white;
+  padding: clamp(8px, 1.5vw, 14px) clamp(12px, 2vw, 24px);
   font-weight: bold;
-  font-size: 16px;
+  font-size: clamp(12px, 1.6vw, 18px);
   cursor: pointer;
-  border-radius: 5px;
-  box-shadow: 4px 4px #742a20;
+  border-radius: 6px;
+  box-shadow: 3px 3px #742a20;
 }
 
-button:hover {
-  background: #ff704d;
-}
-
-.mission-box {
-  width: 100%;
-  max-width: 560px;
-}
-
-#mission-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-#mission-options button {
-  width: 100%;
-  background: #236b54;
-  font-size: 14px;
-}
-
-.guide {
-  color: #ffdb4d;
-  margin: 15px;
-}
-
+/* 모바일 조작 */
 .mobile-controls {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  margin: 15px;
-}
-
-.mobile-controls button {
-  width: 60px;
-  height: 55px;
-  padding: 5px;
-  touch-action: none;
-}
-
-footer {
-  color: #a9d7b4;
-  font-size: 13px;
-  padding: 15px;
-}
-
-@media(max-width:600px) {
-  body {
-    padding: 5px;
-  }
-
-  #game-container {
-    padding: 7px;
-  }
-
-  .header h1 {
-    font-size: 19px;
-  }
-
-  .status-bar {
-    font-size: 10px;
-    padding: 7px 2px;
-  }
-
-  .overlay h2 {
-    font-size: 22px;
-  }
-
-  .overlay p {
-    font-size: 12px;
-  }
-
-  .mobile-controls {
-    gap: 8px;
-  }
-}
-
-/* 모바일 터치 최적화 */
-#game-screen {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-canvas {
-  touch-action: none;
-}
-
-/* 모바일 조작 버튼 */
-.mobile-controls {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
+  gap: clamp(8px, 2vw, 20px);
   margin: 15px auto;
 }
 
 .mobile-controls button {
-  width: 65px;
-  height: 60px;
-  font-size: 25px;
-  border-radius: 12px;
+  width: clamp(45px, 8vw, 70px);
+  height: clamp(45px, 8vw, 70px);
+  padding: 0;
+  font-size: clamp(18px, 3vw, 25px);
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
-/* 모바일 화면 최적화 */
-@media (max-width: 600px) {
-  #game-container {
-    width: 100%;
-    margin: 0 auto;
-  }
-
-  canvas {
-    width: 100%;
-    height: auto;
-  }
-
-  .mobile-controls button {
-    width: 60px;
-    height: 60px;
-  }
-}
-
-
+/* 사운드 */
 .sound-panel {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 20px;
-  padding: 12px;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 10px;
   color: #ffdb4d;
 }
 
-.sound-panel input {
-  width: 100px;
+/* 안내 */
+.guide {
+  color: #ffdb4d;
+  font-size: clamp(11px, 1.5vw, 16px);
+}
+
+footer {
+  color: #a9d7b4;
+  font-size: clamp(10px, 1.5vw, 14px);
+  padding: 12px;
+}
+
+/* 태블릿 */
+@media (max-width: 900px) {
+  #game-container {
+    width: 98%;
+    margin: 8px auto;
+  }
+}
+
+/* 스마트폰 */
+@media (max-width: 600px) {
+  #game-container {
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    border-width: 2px;
+  }
+
+  .header h1 {
+    margin: 8px 0;
+  }
+
+  .status-bar {
+    gap: 2px;
+  }
+
+  .mobile-controls {
+    margin: 10px auto;
+  }
 }
 
 </style>
