@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🏔️ 국립공원 안전산행 대작전</title>
+<title>국립공원 안전산행 대작전</title>
 </head>
 <body>
 
@@ -761,7 +761,9 @@ function hit(a, b) {
   );
 }
 
+
 function updateObjects() {
+
   const playerBox = {
     x: player.x,
     y: player.y,
@@ -769,15 +771,20 @@ function updateObjects() {
     height: player.ducking ? 30 : player.height
   };
 
+  // 1. 장애물 충돌 검사
   obstacles.forEach(o => {
+
     if (o.hit) return;
 
     if (hit(playerBox, o)) {
+
       o.hit = true;
 
       if (player.invincible === 0) {
+
         life--;
         safety = Math.max(0, safety - 10);
+
         player.invincible = 80;
 
         updateStatus();
@@ -789,24 +796,90 @@ function updateObjects() {
     }
   });
 
+  // 2. 안전장비 획득
   items = items.filter(item => {
-    if (hit(playerBox, item)) {
-      addScore(itemTypes[item.type].points);
 
+    if (hit(playerBox, item)) {
+
+      const equipment = itemTypes[item.type];
+
+      if (!equipment) return true;
+
+      score += equipment.points;
+      safety = Math.min(100, safety + 5);
+
+      if (!collectedEquipment.includes(item.type)) {
+        collectedEquipment.push(item.type);
+      }
+
+      // 구급용품 획득 시 체력 회복
       if (item.type === "firstaid") {
         life = Math.min(3, life + 1);
       }
 
-      if (item.type === "water") {
-        safety = Math.min(100, safety + 5);
-      }
+      showEquipmentMessage(
+        equipment.icon,
+        equipment.name,
+        equipment.points
+      );
 
       updateStatus();
+
       return false;
     }
 
     return true;
   });
+
+  // 3. 화면 밖 장애물 제거
+  obstacles = obstacles.filter(o =>
+    !o.hit && o.x > cameraX - 100
+  );
+
+  // 4. 화면 밖 아이템 제거
+  items = items.filter(i =>
+    i.x > cameraX - 100
+  );
+
+}
+
+items = items.filter(item => {
+
+  if (hit(playerBox, item)) {
+
+    const equipment = itemTypes[item.type];
+
+    // 점수 추가
+    score += equipment.points;
+
+    // 안전점수 추가
+    safety = Math.min(100, safety + 5);
+
+    // 장비 수집 기록
+    if (!collectedEquipment.includes(item.type)) {
+      collectedEquipment.push(item.type);
+    }
+
+    // 구급용품 획득 시 체력 회복
+    if (item.type === "firstaid") {
+      life = Math.min(3, life + 1);
+    }
+
+    // 획득 효과
+    showEquipmentMessage(
+      equipment.icon,
+      equipment.name,
+      equipment.points
+    );
+
+    updateStatus();
+
+    return false;
+  }
+
+  return true;
+});
+
 
   obstacles = obstacles.filter(o => !o.hit && o.x > cameraX - 100);
   items = items.filter(i => i.x > cameraX - 100);
@@ -984,19 +1057,30 @@ function updateStage() {
   });
 }
 
+
+/* 안전장비 및 장애물 생성 */
+
 function spawnObjects() {
-  if (frame % 110 === 0) {
-    const types = ["rock", "branch"];
 
-    const type = types[
-      Math.floor(Math.random() * types.length)
-    ];
+  // 안전장비 생성
+  if (frame % 150 === 0) {
 
-    createObstacle(player.x + 650, type);
-  }
+    let types;
 
-  if (frame % 180 === 0) {
-    const types = ["water", "firstaid", "map", "snack"];
+    if (stage === 1) {
+      types = ["shoes", "backpack", "stick"];
+    } else if (stage === 2) {
+      types = ["shoes", "stick", "firstaid"];
+    } else if (stage === 3) {
+      types = ["backpack", "firstaid", "stick"];
+    } else if (stage === 4) {
+      types = ["crampon", "hotpack", "firstaid"];
+    } else {
+      types = [
+        "shoes", "backpack", "stick",
+        "crampon", "hotpack", "firstaid"
+      ];
+    }
 
     const type = types[
       Math.floor(Math.random() * types.length)
@@ -1004,7 +1088,18 @@ function spawnObjects() {
 
     createItem(player.x + 650, type);
   }
+
+  // 장애물 생성
+  if (frame % 100 === 0) {
+    const types = ["rock", "branch"];
+    const type = types[
+      Math.floor(Math.random() * types.length)
+    ];
+
+    createObstacle(player.x + 650, type);
+  }
 }
+
 
 function drawStageInfo() {
   ctx.fillStyle = "#fff";
@@ -1077,6 +1172,7 @@ function startGame() {
   cameraX = 0;
   distance = 0;
 
+  collectedEquipment = [];
   obstacles = [];
   items = [];
   particles = [];
@@ -1329,6 +1425,39 @@ function playNatureSound() {
   source.start();
 
   window.natureSource = source;
+}
+
+
+/* 안전장비 획득 알림 */
+
+function showEquipmentMessage(icon, name, points) {
+  const message = document.createElement("div");
+
+  message.textContent =
+    `${icon} ${name} 획득! +${points}점`;
+
+  message.style.cssText = `
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #173f30;
+    color: #fff4bd;
+    border: 3px solid #f5c542;
+    border-radius: 12px;
+    padding: 15px 24px;
+    font-size: 20px;
+    font-weight: bold;
+    z-index: 9999;
+    pointer-events: none;
+    box-shadow: 0 5px 15px #0008;
+  `;
+
+  document.body.appendChild(message);
+
+  setTimeout(() => {
+    message.remove();
+  }, 1300);
 }
 
 </script>
