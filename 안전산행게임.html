@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -336,27 +335,39 @@ const stageNames = [
 ];
 
 const itemTypes = {
-  water: {
-    name: "물병",
-    color: "#37b8ee",
+  shoes: {
+    name: "등산화",
+    icon: "🥾",
+    points: 100
+  },
+  backpack: {
+    name: "배낭",
+    icon: "🎒",
+    points: 100
+  },
+  stick: {
+    name: "등산 스틱",
+    icon: "🥢",
+    points: 100
+  },
+  crampon: {
+    name: "아이젠",
+    icon: "❄️",
+    points: 150
+  },
+  hotpack: {
+    name: "핫팩",
+    icon: "🔥",
     points: 100
   },
   firstaid: {
-    name: "구급상자",
-    color: "#ffffff",
+    name: "구급용품",
+    icon: "🧰",
     points: 150
-  },
-  map: {
-    name: "탐방지도",
-    color: "#e8c36b",
-    points: 100
-  },
-  snack: {
-    name: "간식",
-    color: "#e88a42",
-    points: 100
   }
 };
+
+let collectedEquipment = [];
 
 function updateStatus() {
   document.getElementById("score").textContent = score;
@@ -708,26 +719,37 @@ function drawObjects() {
     ctx.fillRect(x, o.y, o.width, o.height);
   });
 
-  items.forEach(item => {
-    let x = item.x - cameraX;
 
-    if (x < -50 || x > WIDTH + 50) return;
+items.forEach(item => {
+  const x = item.x - cameraX;
 
-    ctx.fillStyle = itemTypes[item.type].color;
-    ctx.fillRect(x, item.y, item.width, item.height);
+  if (x < -50 || x > WIDTH + 50) return;
 
-    ctx.fillStyle = "#222";
-    ctx.font = "16px monospace";
+  const equipment = itemTypes[item.type];
 
-    const symbols = {
-      water: "W",
-      firstaid: "+",
-      map: "M",
-      snack: "S"
-    };
+  // 아이템 배경
+  ctx.fillStyle = "#fff4bd";
+  ctx.fillRect(x - 4, item.y - 4, 34, 34);
 
-    ctx.fillText(symbols[item.type], x + 6, item.y + 18);
-  });
+  ctx.strokeStyle = "#a66c28";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 4, item.y - 4, 34, 34);
+
+  // 안전장비 아이콘
+  ctx.font = "23px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  ctx.fillText(
+    equipment.icon,
+    x + 13,
+    item.y + 13
+  );
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+});
+
 }
 
 function hit(a, b) {
