@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -914,52 +915,6 @@ function updateObjects() {
     }
   });
 
-  // 2. 안전장비 획득
-  items = items.filter(item => {
-
-    if (hit(playerBox, item)) {
-
-      const equipment = itemTypes[item.type];
-
-      if (!equipment) return true;
-
-      score += equipment.points;
-      safety = Math.min(100, safety + 5);
-
-      if (!collectedEquipment.includes(item.type)) {
-        collectedEquipment.push(item.type);
-      }
-
-      // 구급용품 획득 시 체력 회복
-      if (item.type === "firstaid") {
-        life = Math.min(3, life + 1);
-      }
-
-      showEquipmentMessage(
-        equipment.icon,
-        equipment.name,
-        equipment.points
-      );
-
-      updateStatus();
-
-      return false;
-    }
-
-    return true;
-  });
-
-  // 3. 화면 밖 장애물 제거
-  obstacles = obstacles.filter(o =>
-    !o.hit && o.x > cameraX - 100
-  );
-
-  // 4. 화면 밖 아이템 제거
-  items = items.filter(i =>
-    i.x > cameraX - 100
-  );
-
-}
 
 items = items.filter(item => {
 
