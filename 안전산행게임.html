@@ -382,7 +382,9 @@ function addScore(value) {
   updateStatus();
 }
 
+
 function drawPlayer() {
+
   const x = player.x - cameraX;
   const y = player.y;
 
@@ -390,29 +392,152 @@ function drawPlayer() {
     return;
   }
 
-  const h = player.ducking ? 30 : 48;
+  ctx.save();
 
-  // 배낭
-  ctx.fillStyle = "#236b45";
-  ctx.fillRect(x, y + 20, 9, 18);
+  // 점프할 때 몸통 살짝 기울이기
+  const airborne = player.jumping;
+  const duck = player.ducking;
+
+  ctx.translate(x + 17, y + 24);
+  ctx.rotate(airborne ? -0.12 : 0);
+  ctx.translate(-17, -24);
+
+  // 그림자
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.ellipse(18, 49, 20, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (duck) {
+    ctx.translate(0, 13);
+  }
+
+  // 배낭 본체
+  ctx.fillStyle = "#174c35";
+  ctx.fillRect(0, 18, 12, 22);
+
+  // 배낭 포켓
+  ctx.fillStyle = "#348653";
+  ctx.fillRect(1, 27, 10, 9);
+
+  ctx.fillStyle = "#f5c542";
+  ctx.fillRect(4, 29, 4, 3);
+
+  // 배낭 스트랩
+  ctx.strokeStyle = "#e3c28c";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(11, 19);
+  ctx.lineTo(15, 30);
+  ctx.stroke();
+
+  // 몸통 재킷
+  ctx.fillStyle = "#d83e32";
+  ctx.fillRect(10, 18, 22, 21);
+
+  // 재킷 그림자
+  ctx.fillStyle = "#992b2a";
+  ctx.fillRect(10, 33, 22, 6);
+
+  // 재킷 지퍼
+  ctx.fillStyle = "#f8d56a";
+  ctx.fillRect(20, 19, 2, 18);
+
+  // 어깨 장식
+  ctx.fillStyle = "#ffb34d";
+  ctx.fillRect(11, 20, 5, 5);
+
+  // 목
+  ctx.fillStyle = "#e9a477";
+  ctx.fillRect(17, 13, 10, 7);
 
   // 얼굴
-  ctx.fillStyle = "#ffcc99";
-  ctx.fillRect(x + 8, y, 22, 18);
+  ctx.fillStyle = "#f3bd8d";
+  ctx.fillRect(12, 0, 21, 17);
 
-  // 모자
+  // 얼굴 그림자
+  ctx.fillStyle = "#d9946c";
+  ctx.fillRect(12, 13, 18, 4);
+
+  // 눈
+  ctx.fillStyle = "#252525";
+  ctx.fillRect(27, 7, 3, 4);
+
+  // 코
+  ctx.fillStyle = "#d98c68";
+  ctx.fillRect(32, 10, 3, 3);
+
+  // 미소
+  ctx.fillStyle = "#8c4435";
+  ctx.fillRect(25, 14, 6, 2);
+
+  // 귀
+  ctx.fillStyle = "#e9a477";
+  ctx.fillRect(10, 7, 3, 5);
+
+  // 등산 모자
   ctx.fillStyle = "#f5c542";
-  ctx.fillRect(x + 5, y - 4, 28, 7);
+  ctx.fillRect(9, -5, 26, 7);
 
-  // 몸통
-  ctx.fillStyle = "#e84935";
-  ctx.fillRect(x + 6, y + 18, 26, h - 28);
+  ctx.fillStyle = "#d99a28";
+  ctx.fillRect(6, 0, 32, 4);
 
-  // 다리
+  // 모자 로고
+  ctx.fillStyle = "#fff5c0";
+  ctx.fillRect(20, -4, 5, 4);
+
+  // 팔 애니메이션
+  const swing = player.jumping
+    ? -3
+    : Math.sin(frame * 0.2) * 4;
+
+  ctx.fillStyle = "#d83e32";
+
+  ctx.fillRect(8, 21 + swing, 6, 13);
+  ctx.fillRect(29, 21 - swing, 6, 13);
+
+  // 손
+  ctx.fillStyle = "#f3bd8d";
+  ctx.fillRect(8, 32 + swing, 6, 5);
+  ctx.fillRect(29, 32 - swing, 6, 5);
+
+  // 다리 애니메이션
+  const legSwing = player.jumping
+    ? 3
+    : Math.sin(frame * 0.25) * 4;
+
   ctx.fillStyle = "#263b59";
-  ctx.fillRect(x + 8, y + h - 10, 8, 10);
-  ctx.fillRect(x + 23, y + h - 10, 8, 10);
+
+  ctx.fillRect(12, 37, 8, 10 + legSwing);
+  ctx.fillRect(23, 37, 8, 10 - legSwing);
+
+  // 등산화
+  ctx.fillStyle = "#49301f";
+
+  ctx.fillRect(9, 44 + legSwing, 13, 6);
+  ctx.fillRect(22, 44 - legSwing, 13, 6);
+
+  // 신발 밑창
+  ctx.fillStyle = "#f5c542";
+
+  ctx.fillRect(9, 49 + legSwing, 13, 2);
+  ctx.fillRect(22, 49 - legSwing, 13, 2);
+
+  // 등산 스틱
+  ctx.strokeStyle = "#d7dce5";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(34, 25);
+  ctx.lineTo(39, 49);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e8b54a";
+  ctx.fillRect(32, 22, 5, 4);
+
+  ctx.restore();
 }
+
 
 function jump() {
   if (
