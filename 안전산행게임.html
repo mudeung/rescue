@@ -582,6 +582,46 @@ function updatePlayer() {
   if (player.invincible > 0) {
     player.invincible--;
   }
+  // 기상악화 구간에서 멈춤 감지
+if (stage === 4) {
+
+  const isMoving =
+    keys["ArrowLeft"] ||
+    keys["ArrowRight"] ||
+    player.jumping;
+
+  if (isMoving) {
+    stillStartTime = null;
+    stillDamageApplied = false;
+  } else {
+
+    if (stillStartTime === null) {
+      stillStartTime = Date.now();
+    }
+
+    if (
+      Date.now() - stillStartTime >= 3000 &&
+      !stillDamageApplied
+    ) {
+      life--;
+      safety = Math.max(0, safety - 10);
+
+      stillDamageApplied = true;
+
+      updateStatus();
+
+      showEquipmentMessage("🌧️", "움직이지 않았습니다! 체력 -1", 0);
+
+      if (life <= 0) {
+        endGame();
+      }
+    }
+  }
+
+} else {
+  stillStartTime = null;
+  stillDamageApplied = false;
+}
 }
 
 
@@ -1028,6 +1068,9 @@ const missions = [
 
 let missionIndex = 0;
 let missionOpen = false;
+// 기상악화 구간 정지 감지 변수
+let stillStartTime = null;
+let stillDamageApplied = false;
 
 function showMission(index) {
   if (!gameRunning || missionOpen) return;
