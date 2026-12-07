@@ -1,0 +1,144 @@
+
+const API_TOKEN = "CHANGE-THIS-TO-YOUR-OWN-LONG-SECRET";
+
+const PROP = PropertiesService.getScriptProperties();
+
+function setup() {
+  let id = PROP.getProperty("SPREADSHEET_ID");
+  let ss;
+
+  if (id) {
+    ss = SpreadsheetApp.openById(id);
+  } else {
+    ss = SpreadsheetApp.create("무등산 안전산행 인증 관리");
+    id = ss.getId();
+    PROP.setProperty("SPREADSHEET_ID", id);
+  }
+
+  const names = [
+    "참가자현황",
+    "장비대여현황",
+    "통계현황"
+  ];
+
+  const first = ss.getSheets()[0];
+  first.setName(names[0]);
+
+  names.slice(1).forEach(name => {
+    if (!ss.getSheetByName(name)) {
+      ss.insertSheet(name);
+    }
+  });
+
+  Logger.log("구글 스프레드시트 주소:");
+  Logger.log(ss.getUrl());
+}
+
+function doPost(e) {
+  try {
+    const req = JSON.parse(e.postData.contents);
+
+    if (req.token !== API_TOKEN) {
+      throw new Error("인증 실패");
+    }
+
+    const id = PROP.getProperty("SPREADSHEET_ID");
+
+    if (!id) {
+      throw new Error("먼저 setup()을 실행하세요.");
+    }
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+
+    try {
+      const ss = SpreadsheetApp.openById(id);
+      const data = req.data || [];
+
+      const peopleHeader = [
+        "인증번호", "성명", "연락처", "유형",
+        "참가인원", "산행일", "담당자", "대여장비",
+        "안전교육", "인증완료", "장비반납",
+        "기념품", "인증사진메모", "SNS주소"
+      ];
+
+      const peopleRows = data.map(x => [
+        x.id, x.name, x.phone, x.type,
+        x.people, x.date, x.staff,
+        (x.gear || []).join(", "),
+        x.education ? "완료" : "미완료",
+        x.certified ? "완료" : "대기",
+        x.returned ? "완료" : "대여중",
+        x.gift ? "지급" : "미지급",
+        x.photo, x.sns
+      ]);
+
+      const gearHeader = [
+        "인증번호", "성명", "대여장비",
+        "대여상태", "대여일", "담당자"
+      ];
+
+      const gearRows = data.map(x => [
+        x.id, x.name,
+        (x.gear || []).join(", "),
+        x.returned ? "반납완료" : "대여중",
+        x.date, x.staff
+      ]);
+
+      const statsHeader = ["항목", "수량"];
+
+      const statsRows = [
+        ["전체 참가팀", data.length],
+        ["장비 대여 중",
+          data.filter(x => !x.returned && x.gear.length > 0).length],
+        ["인증 완료",
+          data.filter(x => x.certified).length],
+        ["기념품 지급",
+          data.filter(x => x.gift).length]
+      ];
+
+      writeSheet(ss, "참가자현황",
+        peopleHeader, peopleRows);
+
+      writeSheet(ss, "장비대여현황",
+        gearHeader, gearRows);
+
+      writeSheet(ss, "통계현황",
+        statsHeader, statsRows);
+
+    } finally {
+      lock.releaseLock();
+    }
+
+    return ContentService.createTextOutput(
+      JSON.stringify({ success: true })
+    ).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (err) {
+    return ContentService.createTextOutput(
+      JSON.stringify({
+        success: false,
+        message: err.message
+      })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function writeSheet(ss, name, headers, rows) {
+  const sheet = ss.getSheetByName(name);
+
+  sheet.clearContents();
+
+  const values = [headers, ...rows];
+
+  sheet.getRange(
+    1, 1, values.length, headers.length
+  ).setValues(values);
+
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, headers.length)
+    .setFontWeight("bold")
+    .setBackground("#dceee2");
+
+  sheet.autoResizeColumns(1, headers.length);
+}
