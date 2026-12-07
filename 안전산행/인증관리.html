@@ -871,29 +871,37 @@ async function saveExcel(){
  }
 }
 
-// 브라우저에도 데이터 저장
 
-function saveLocal(){
-  localStorage.setItem(KEY, JSON.stringify(data));
-  render();
+/* =========================================
+   브라우저 및 엑셀·구글 시트 자동 저장
+========================================= */
 
-  // 기존 컴퓨터 엑셀 자동 저장
-  if(fileHandle){
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveExcel(), 500);
+function saveLocal() {
+  try {
+    // 브라우저 로컬 데이터 저장
+    localStorage.setItem(KEY, JSON.stringify(data));
+
+    // 화면 갱신
+    render();
+
+    // 기존 연결 엑셀 파일 자동 저장
+    if (fileHandle) {
+      clearTimeout(saveTimer);
+
+      saveTimer = setTimeout(async () => {
+        await saveExcel();
+      }, 500);
+    }
+
+    // 구글 스프레드시트 자동 저장
+    scheduleGoogleSave();
+
+  } catch (error) {
+    console.error("데이터 저장 오류:", error);
+    setStatus("데이터 저장 실패: " + error.message, true);
   }
-
-  // 구글 스프레드시트 자동 저장
-  scheduleGoogleSave();
 }
 
-
- // 연속 변경은 잠시 모아서 저장
- if(fileHandle){
-  clearTimeout(saveTimer);
-  saveTimer=setTimeout(()=>saveExcel(),500);
- }
-}
 
 // 엑셀 파일 불러오기
 async function loadWorkbook(file){
