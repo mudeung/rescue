@@ -557,6 +557,57 @@ let fileHandle=null;
 let saving=Promise.resolve();
 let saveTimer=null;
 
+/* 구글 스프레드시트 연결 설정 */
+const GOOGLE_SCRIPT_URL = "여기에_배포한_웹앱_URL";
+const GOOGLE_API_TOKEN = "Apps_Script와_동일한_인증토큰";
+
+let googleSaveTimer = null;
+let googleSaving = Promise.resolve();
+
+function scheduleGoogleSave() {
+  clearTimeout(googleSaveTimer);
+
+  googleSaveTimer = setTimeout(() => {
+    googleSaving = googleSaving
+      .then(() => syncGoogleSheets())
+      .catch(err => {
+        console.error("구글 저장 요청 실패:", err);
+      });
+  }, 800);
+}
+
+async function syncGoogleSheets() {
+  if (!GOOGLE_SCRIPT_URL.startsWith("https://")) {
+    setStatus("구글 시트 URL을 먼저 설정하세요.", true);
+    return;
+  }
+
+  const payload = {
+    token: GOOGLE_API_TOKEN,
+    data: data
+  };
+
+  try {
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    setStatus(
+      "구글 시트 저장 요청 전송 완료 · 실제 반영 여부는 구글 시트에서 확인하세요."
+    );
+
+  } catch (error) {
+    console.error(error);
+    setStatus("구글 시트 전송 실패: " + error.message, true);
+  }
+}
+
+
 const $=id=>document.getElementById(id);
 
 $("date").value=new Date().toISOString().slice(0,10);
@@ -821,9 +872,21 @@ async function saveExcel(){
 }
 
 // 브라우저에도 데이터 저장
+
 function saveLocal(){
- localStorage.setItem(KEY,JSON.stringify(data));
- render();
+  localStorage.setItem(KEY, JSON.stringify(data));
+  render();
+
+  // 기존 컴퓨터 엑셀 자동 저장
+  if(fileHandle){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveExcel(), 500);
+  }
+
+  // 구글 스프레드시트 자동 저장
+  scheduleGoogleSave();
+}
+
 
  // 연속 변경은 잠시 모아서 저장
  if(fileHandle){
@@ -897,6 +960,7 @@ async function importExcel(){
   }
 
   await loadWorkbook(file);
+  scheduleGoogleSave();
   saveLocal();
 
   alert("엑셀 자료를 불러왔습니다.");
