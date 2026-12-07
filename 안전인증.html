@@ -834,7 +834,7 @@ $("entry").addEventListener("submit",e=>{
  const f=new FormData(e.target);
 
  const item={
-  id:"MD-"+Date.now(),
+  id:"MD-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+String(Date.now()).slice(-6),
   name:String(f.get("name")||"").trim(),
   phone:String(f.get("phone")||"").trim(),
   type:f.get("type"),
@@ -1133,7 +1133,11 @@ function printCertificate(){
  <p>
  참가인원 : ${esc(x.people)}명<br>
  인증번호 : ${esc(x.id)}<br>
- 인증일 : ${esc(x.date)}
+ 인증일 : ${new Date().toLocaleDateString("ko-KR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric"
+})}
  </p>
 
  <br>
