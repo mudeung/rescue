@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -993,6 +992,20 @@ button {
 
 }
 
+/* 통합 현황판 카드 클릭 기능 */
+
+.dashboard-card {
+  cursor: pointer;
+}
+
+.dashboard-card:focus-visible {
+  outline: 3px solid #2878c8;
+  outline-offset: 3px;
+}
+
+.dashboard-card:active {
+  transform: scale(.98);
+}
 </style>
 
 </head>
@@ -1110,7 +1123,13 @@ button {
 
     <!-- 재난대응 -->
 
-    <div class="dashboard-card disaster">
+    
+    <div class="dashboard-card disaster"
+     onclick="goToCategory('disaster')"
+     role="button"
+     tabindex="0"
+     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToCategory('disaster')}">
+
 
       <div class="dashboard-card-top">
 
@@ -1138,7 +1157,13 @@ button {
 
     <!-- 산불대응 -->
 
-    <div class="dashboard-card fire">
+    
+    <div class="dashboard-card fire"
+     onclick="goToCategory('fire')"
+     role="button"
+     tabindex="0"
+     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToCategory('fire')}">
+
 
       <div class="dashboard-card-top">
 
@@ -1166,7 +1191,13 @@ button {
 
     <!-- 안전대응 -->
 
-    <div class="dashboard-card safety">
+    
+    <div class="dashboard-card safety"
+     onclick="goToCategory('safety')"
+     role="button"
+     tabindex="0"
+     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToCategory('safety')}">
+
 
       <div class="dashboard-card-top">
 
@@ -3866,6 +3897,36 @@ function setTab(tab) {
 
 }
 
+/* =========================================
+   통합 현황판 카드 클릭 이동
+========================================= */
+
+function goToCategory(category) {
+
+  // 해당 카테고리 탭으로 이동
+  setTab(category);
+
+  // 검색어 초기화
+  const search = document.getElementById("search");
+
+  if (search) {
+    search.value = "";
+  }
+
+  // 검색 결과 다시 표시
+  render();
+
+  // 해당 업무 사이트 목록으로 화면 이동
+  const content = document.getElementById("content");
+
+  if (content) {
+    content.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+}
 
 /* =========================================
    6. 전체보기
