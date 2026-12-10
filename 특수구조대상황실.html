@@ -309,9 +309,13 @@ const defaults = [
 
 const STORAGE_KEY = "disasterSafetyPortalV1";
 
-let links = loadData();
+let links = defaults.map(x => ({...x}));
 let currentTab = "all";
 let editing = null;
+
+// 여기에 배포한 웹 앱 URL 입력
+const GOOGLE_SCRIPT_URL =
+"https://script.google.com/macros/s/여기에_배포ID/exec";
 
 function validItem(x) {
  return x && typeof x.name === "string" &&
@@ -329,24 +333,62 @@ function validUrl(value) {
  } catch(e) { return false; }
 }
 
-function loadData() {
- try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if(saved !== null) {
-   const data = JSON.parse(saved);
-   if(Array.isArray(data) && data.every(validItem)) return data;
-  }
- } catch(e) {}
- return defaults.map(x=>({...x}));
+
+// 구글시트에서 데이터 불러오기
+function loadFromGoogleSheet() {
+  const script = document.createElement("script");
+
+  window.receiveSheetData = function(data) {
+    if (Array.isArray(data)) {
+      const valid = data.every(validItem);
+
+      if (valid) {
+        links = data;
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(links)
+        );
+        render();
+      }
+    }
+    script.remove();
+  };
+
+  script.src =
+    GOOGLE_SCRIPT_URL +
+    "?callback=receiveSheetData&t=" +
+    Date.now();
+
+  script.onerror = function() {
+    script.remove();
+    alert("구글시트 연결에 실패했습니다. 기본 목록으로 표시합니다.");
+  };
+
+  document.head.appendChild(script);
 }
 
+// 구글시트에 데이터 저장
 function save() {
- try {
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(links));
- } catch(e) {
-  alert("저장 공간이 부족합니다. 백업 후 다시 시도하세요.");
- }
+  // 브라우저에도 임시 백업
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(links)
+  );
+
+  // 구글시트로 전송
+  fetch(GOOGLE_SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(links)
+  }).catch(error => {
+    console.error("구글시트 저장 오류:", error);
+    alert("구글시트 전송에 실패했습니다.");
+  });
 }
+
 
 function setTab(tab,el) {
  currentTab = tab;
@@ -572,6 +614,10 @@ function updateClock() {
 }
 
 render();
+
+// 구글시트에서 최신 데이터 가져오기
+loadFromGoogleSheet();
+
 updateClock();
 setInterval(updateClock,1000);
 </script>
