@@ -3128,7 +3128,7 @@ window.geminiReady = function() {
 
 
 /* =========================================
-   GEMINI QUESTION
+   GEMINI QUESTION + AUTO RETRY
 ========================================= */
 
 window.askGemini = async function(question) {
@@ -3141,9 +3141,7 @@ window.askGemini = async function(question) {
 
   }
 
-
   const context = window.getRescueContext();
-
 
   const prompt = `
 
@@ -3162,33 +3160,92 @@ ${question}
 [분석 지침]
 
 1. 전체 사고와 현재 지도 내 사고를 구분하세요.
-
 2. 사고 건수는 실제 데이터 기준으로 계산하세요.
-
 3. 접수, 현장도착, 완료 상태를 구분하세요.
-
 4. 미처리 사고의 경과시간을 분석하세요.
-
 5. 오래된 미처리 사고를 우선 확인 대상으로 제시하세요.
-
 6. 사고 유형과 위치를 함께 설명하세요.
-
 7. 사고번호와 전송번호를 정확하게 표시하세요.
-
 8. GPS 좌표가 없으면 없다고 설명하세요.
-
 9. 데이터에 없는 내용은 추측하지 마세요.
-
 10. 한국어로 답변하세요.
-
 11. 실제 구조대의 현장 판단과 지휘를 대신하지 마세요.
 
 `;
 
+  /* 자동 재시도 설정 */
 
-  const response = await geminiChat.sendMessage(prompt);
+  const maxRetries = 3;
 
-  return response.response.text();
+  for (
+    let attempt = 0;
+    attempt < maxRetries;
+    attempt++
+  ) {
+
+    try {
+
+      console.log(
+        "Gemini 요청 시작:",
+        attempt + 1,
+        "/",
+        maxRetries
+      );
+
+      const response =
+        await geminiChat.sendMessage(prompt);
+
+      console.log(
+        "Gemini 응답 성공"
+      );
+
+      return response.response.text();
+
+    }
+
+    catch(error) {
+
+      console.error(
+        "Gemini 응답 오류:",
+        error
+      );
+
+      const message = String(
+        error?.message || error
+      );
+
+      const isOverloaded =
+        message.includes("429") ||
+        message.includes("GEMINI_DEVELOPER_OVERLOADED");
+
+      if (!isOverloaded) {
+        throw error;
+      }
+
+      if (attempt === maxRetries - 1) {
+
+        throw new Error(
+          "Gemini 서버 과부하입니다. 잠시 후 다시 질문해주세요."
+        );
+
+      }
+
+      const delay =
+        2000 * Math.pow(2, attempt);
+
+      console.log(
+        "Gemini 자동 재시도 대기:",
+        delay,
+        "ms"
+      );
+
+      await new Promise(resolve =>
+        setTimeout(resolve, delay)
+      );
+
+    }
+
+  }
 
 };
 
