@@ -1,1 +1,456 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+
+<title>무등산 산악구조 AI 전화 안내</title>
+
+<meta name="theme-color" content="#111827">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px 14px;
+    font-family: Arial, sans-serif;
+    background: #111827;
+    color: white;
+}
+
+.container {
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
+}
+
+.header {
+    text-align: center;
+    padding: 20px 10px;
+}
+
+.header h2 {
+    color: #ff5252;
+    margin-bottom: 8px;
+}
+
+.header p {
+    color: #cbd5e1;
+    font-size: 14px;
+}
+
+.panel {
+    background: #1f2937;
+    padding: 20px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+}
+
+label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+input {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 9px;
+    font-size: 18px;
+    margin-bottom: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 17px;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.start {
+    background: #dc2626;
+    color: white;
+}
+
+.start:disabled {
+    background: #64748b;
+    cursor: not-allowed;
+}
+
+.sms {
+    background: #2563eb;
+    color: white;
+    margin-top: 10px;
+}
+
+.status {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 0;
+    border-bottom: 1px solid #374151;
+    font-size: 14px;
+}
+
+.state {
+    color: #fbbf24;
+    font-weight: bold;
+    text-align: right;
+}
+
+.green {
+    color: #4ade80;
+}
+
+.red {
+    color: #f87171;
+}
+
+.notice {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    padding: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>🆘 무등산 산악구조</h2>
+        <h3>AI 전화 안내 시스템</h3>
+        <p>요구조자 GPS 위치 확인 및 구조 안내</p>
+    </div>
+
+    <div class="panel">
+
+        <label for="phone">
+            📞 요구조자 전화번호
+        </label>
+
+        <input
+            type="tel"
+            id="phone"
+            placeholder="01012345678"
+            maxlength="13"
+            autocomplete="tel"
+        >
+
+        <label>
+            📍 GPS 위치 확인 링크
+        </label>
+
+        <div style="
+            background:#111827;
+            padding:13px;
+            border-radius:8px;
+            font-size:13px;
+            word-break:break-all;
+            margin-bottom:18px;
+        ">
+            https://mudeung.github.io/rescue/ai/gps.html
+        </div>
+
+        <button
+            class="start"
+            id="startButton"
+            onclick="startAICall()"
+        >
+            📞 AI 전화 안내 시작
+        </button>
+
+        <button
+            class="sms"
+            onclick="openGPSCall()"
+        >
+            📩 기존 문자 전송 페이지 열기
+        </button>
+
+    </div>
+
+    <div class="panel">
+
+        <h3>📊 구조 진행 상황</h3>
+
+        <div class="status">
+            <span>전화 발신</span>
+            <span class="state" id="callStatus">대기</span>
+        </div>
+
+        <div class="status">
+            <span>AI 음성 안내</span>
+            <span class="state" id="aiStatus">대기</span>
+        </div>
+
+        <div class="status">
+            <span>GPS 링크 문자</span>
+            <span class="state" id="smsStatus">대기</span>
+        </div>
+
+        <div class="status">
+            <span>GPS 위치 수신</span>
+            <span class="state" id="gpsStatus">대기</span>
+        </div>
+
+        <div class="status">
+            <span>구글시트 기록</span>
+            <span class="state" id="sheetStatus">대기</span>
+        </div>
+
+        <div class="status">
+            <span>구조 담당자 알림</span>
+            <span class="state" id="alertStatus">대기</span>
+        </div>
+
+        <p class="notice" id="message">
+            구조대원이 전화번호를 입력한 후 AI 전화 안내를 시작하세요.
+        </p>
+
+    </div>
+
+    <div class="panel">
+        <h3>☎️ AI 전화 안내 내용</h3>
+
+        <p class="notice">
+            안녕하세요. 무등산 산악구조 GPS 안내 AI입니다.
+            <br><br>
+            현재 구조 요청과 관련하여 정확한 위치 확인을
+            도와드리기 위해 연락드렸습니다.
+            <br><br>
+            휴대전화로 GPS 위치 확인 링크를 보내드리겠습니다.
+            문자를 열고 링크를 눌러주세요.
+            <br><br>
+            위치정보 수집 및 이용 안내를 확인하고 동의하신 후
+            GPS 위치를 확인해 주세요.
+            <br><br>
+            화면 아래의 문자 보내기 버튼을 눌러주시면
+            구조대에 현재 위치를 전달할 수 있습니다.
+        </p>
+    </div>
+
+    <div class="footer">
+        무등산 산악구조 GPS 위치 안내 시스템
+        <br>
+        긴급상황에서는 119 신고를 우선하세요.
+    </div>
+
+</div>
+
+<script>
+
+// 실제 전화 중계 서버 주소를 배포한 후 입력
+const API_BASE_URL = "";
+
+// 요구조자 GPS 페이지
+const GPS_URL =
+"https://mudeung.github.io/rescue/ai/gps.html";
+
+// 기존 문자 전송 페이지
+const GPS_CALL_URL =
+"https://mudeung.github.io/rescue/ai/gpscall.html";
+
+let currentCaseId = null;
+
+function setStatus(id, value, type) {
+
+    const element = document.getElementById(id);
+
+    element.textContent = value;
+
+    element.className =
+        "state " + (type || "");
+}
+
+function setMessage(value) {
+    document.getElementById("message").textContent = value;
+}
+
+function openGPSCall() {
+    window.open(GPS_CALL_URL, "_blank");
+}
+
+function normalizePhone(value) {
+    return value.replace(/[\s()-]/g, "");
+}
+
+async function startAICall() {
+
+    const phoneInput = document.getElementById("phone");
+    const button = document.getElementById("startButton");
+
+    const phone = normalizePhone(phoneInput.value);
+
+    if (!/^01[016789]\d{7,8}$/.test(phone)) {
+        alert("올바른 휴대전화 번호를 입력해 주세요.");
+        phoneInput.focus();
+        return;
+    }
+
+    if (!API_BASE_URL) {
+        alert(
+            "전화 중계 서버가 아직 연결되지 않았습니다.\n" +
+            "서버 주소와 AI 전화 API를 설정해야 실제 발신이 가능합니다."
+        );
+        return;
+    }
+
+    if (!confirm(
+        "요구조자에게 AI 안내 전화를 시작하시겠습니까?"
+    )) {
+        return;
+    }
+
+    button.disabled = true;
+
+    setStatus("callStatus", "발신 요청 중");
+    setStatus("aiStatus", "대기");
+    setStatus("smsStatus", "대기");
+    setStatus("gpsStatus", "대기");
+    setStatus("sheetStatus", "대기");
+    setStatus("alertStatus", "대기");
+
+    setMessage("AI 전화 연결을 요청하고 있습니다.");
+
+    try {
+
+        const response = await fetch(
+            API_BASE_URL + "/api/rescue/start",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    phone: phone,
+                    gpsUrl: GPS_URL
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("전화 요청 실패");
+        }
+
+        const result = await response.json();
+
+        if (!result.caseId) {
+            throw new Error("접수번호가 확인되지 않습니다.");
+        }
+
+        currentCaseId = result.caseId;
+
+        setStatus("callStatus", "발신 요청 접수");
+        setMessage(
+            "접수번호: " + currentCaseId +
+            " / 전화 연결 결과를 확인하고 있습니다."
+        );
+
+        startStatusMonitoring();
+
+    } catch (error) {
+
+        console.error(error);
+
+        setStatus("callStatus", "발신 요청 실패", "red");
+
+        setMessage(
+            "전화 요청에 실패했습니다. 구조 담당자가 직접 연락해 주세요."
+        );
+
+        button.disabled = false;
+    }
+}
+
+// 실제 서버 상태 확인
+async function startStatusMonitoring() {
+
+    if (!currentCaseId || !API_BASE_URL) return;
+
+    try {
+
+        const response = await fetch(
+            API_BASE_URL +
+            "/api/rescue/status/" +
+            encodeURIComponent(currentCaseId)
+        );
+
+        if (!response.ok) {
+            throw new Error("상태 조회 실패");
+        }
+
+        const data = await response.json();
+
+        setStatus(
+            "callStatus",
+            data.call || "확인 중"
+        );
+
+        setStatus(
+            "aiStatus",
+            data.ai || "확인 중"
+        );
+
+        setStatus(
+            "smsStatus",
+            data.sms || "확인 중"
+        );
+
+        setStatus(
+            "gpsStatus",
+            data.gps || "확인 중",
+            data.gpsReceived ? "green" : ""
+        );
+
+        setStatus(
+            "sheetStatus",
+            data.sheet || "확인 중",
+            data.sheetSaved ? "green" : ""
+        );
+
+        setStatus(
+            "alertStatus",
+            data.alert || "확인 중"
+        );
+
+        if (data.completed) {
+            setMessage("구조 위치정보 처리 완료");
+            document.getElementById("startButton").disabled = false;
+            return;
+        }
+
+        setTimeout(startStatusMonitoring, 5000);
+
+    } catch (error) {
+
+        console.error("상태 조회 오류:", error);
+
+        setMessage(
+            "진행 상황을 확인할 수 없습니다. 구조 담당자가 서버 상태를 확인해 주세요."
+        );
+
+        document.getElementById("startButton").disabled = false;
+    }
+}
+
+</script>
+
+</body>
+</html>
