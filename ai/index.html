@@ -549,8 +549,6 @@ header {
   min-height:40px;
  }
 
-}
-
 @media(max-width:380px) {
 
  #statisticsPanel {
@@ -1435,7 +1433,34 @@ header {
         );
       }
 
-      accidents = raw.map(normalizeAccident);
+      accidents = raw.map(nor
+accidents = raw.map(function(item, index) {
+
+  return normalizeAccident(
+    item,
+    index + 1
+  );
+
+});
+
+// 데이터 저장
+window.RescueAccidents = accidents;
+
+// Gemini에서 사용할 데이터 확인
+console.log(
+  "PART 3 사고 데이터 저장 완료:",
+  window.RescueAccidents.length,
+  window.RescueAccidents
+);
+
+// 지도 갱신
+if (window.RescueMap) {
+  window.RescueMap.renderAccidents(accidents);
+}
+
+updateStatistics(accidents);
+
+ malizeAccident);
 
       // 지도 및 AI 공유 데이터
       window.RescueAccidents = accidents;
@@ -1585,7 +1610,7 @@ import {
 
   authDomain: "search-rescue-ai.firebaseapp.com",
 
-  databaseURL: "여기에_PART3과_동일한_DATABASE_URL",
+  databaseURL: "https://search-rescue-ai-default-rtdb.asia-southeast1.firebasedatabase.app",
 
   projectId: "search-rescue-ai",
 
@@ -1650,58 +1675,41 @@ import {
   // SAFE DATA
   // ========================================
 
-  function getAccidents() {
+function getAccidents() {
 
-    const list = window.RescueAccidents;
+  // 1. 전역 사고 데이터 확인
+  let list = window.RescueAccidents;
 
-    return Array.isArray(list) ? list : [];
-
+  if (Array.isArray(list) && list.length > 0) {
+    return list;
   }
 
-  function normalizeStatus(status) {
+  // 2. RescueFirebase API 확인
+  if (
+    window.RescueFirebase &&
+    typeof window.RescueFirebase.getAccidents === "function"
+  ) {
 
-    const value = String(status || "")
-      .toLowerCase();
+    list = window.RescueFirebase.getAccidents();
 
-    if (
-      value.includes("완료") ||
-      value.includes("done") ||
-      value.includes("complete")
-    ) return "완료";
+    if (Array.isArray(list) && list.length > 0) {
 
-    if (
-      value.includes("도착") ||
-      value.includes("arrived")
-    ) return "현장도착";
+      window.RescueAccidents = list;
 
-    return "접수";
-
-  }
-
-  function getAgeMinutes(accident) {
-
-    const raw =
-      accident.createdAt ||
-      accident.timestamp ||
-      accident.receivedAt;
-
-    if (!raw) return null;
-
-    let timestamp = Number(raw);
-
-    // 초 단위 타임스탬프 대응
-    if (timestamp > 0 && timestamp < 1e12) {
-      timestamp *= 1000;
+      return list;
     }
-
-    if (!Number.isFinite(timestamp)) return null;
-
-    return Math.max(
-      0,
-      Math.floor((Date.now() - timestamp) / 60000)
-    );
-
   }
+
+  console.error(
+    "Gemini 사고 데이터 연결 실패",
+    {
+      RescueAccidents: window.RescueAccidents,
+      RescueFirebase: window.RescueFirebase
+    }
+  );
+
+  return [];
+}
 
   // ========================================
   // MAP FILTER
