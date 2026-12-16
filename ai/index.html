@@ -1246,11 +1246,13 @@ header {
 })();
 </script>
 
+
 <!-- ==========================================
-   PART 3 : GOOGLE APPS SCRIPT API
+ SEARCH & RESCUE AI Ver3.0
+ PART 3 : GOOGLE APPS SCRIPT API
 ========================================== -->
 
-<script> 
+<script>
 (function () {
   "use strict";
 
@@ -1270,6 +1272,7 @@ header {
   const countElement =
     document.getElementById("accidentCount");
 
+  // 연결 상태
   function setStatus(message, color) {
     if (!statusElement) return;
 
@@ -1277,7 +1280,10 @@ header {
     statusElement.style.color = color;
   }
 
+  // 사고 데이터 표준화
   function normalizeAccident(item, index) {
+
+    item = item || {};
 
     const lat = Number(
       item.lat ??
@@ -1299,6 +1305,7 @@ header {
       id: String(
         item.id ??
         item.accidentNumber ??
+        item.accident_number ??
         index
       ),
 
@@ -1317,11 +1324,13 @@ header {
         item.title ??
         item.type ??
         item.accidentType ??
+        item.accident_type ??
         "사고 정보",
 
       type:
         item.type ??
         item.accidentType ??
+        item.accident_type ??
         "기타",
 
       status:
@@ -1334,71 +1343,50 @@ header {
       address:
         item.address ??
         item.locationName ??
+        item.location_name ??
         "위치 정보 없음"
     };
   }
 
-// ========================================
-// API 응답 데이터 자동 추출
-// ========================================
+  // API 응답에서 사고 배열 추출
+  function extractAccidentArray(result) {
 
-function extractAccidentArray(result) {
-
-  if (Array.isArray(result)) {
-    return result;
-  }
-
-  if (!result || typeof result !== "object") {
-    return null;
-  }
-
-  if (result.success === false) {
-    throw new Error(
-      result.message ||
-      result.error ||
-      "Google Apps Script 오류"
-    );
-  }
-
-  const keys = [
-    "data",
-    "accidents",
-    "records",
-    "result",
-    "values",
-    "items",
-    "rows",
-    "list",
-    "response",
-    "payload"
-  ];
-
-  const visited = new WeakSet();
-
-  function search(obj, depth) {
-
-    if (
-      !obj ||
-      typeof obj !== "object" ||
-      depth > 6 ||
-      visited.has(obj)
-    ) {
-      return null;
+    if (Array.isArray(result)) {
+      return result;
     }
 
-    visited.add(obj);
-
-    if (Array.isArray(obj)) {
-      return obj;
+    if (!result || typeof result !== "object") {
+      throw new Error("API 응답 형식이 올바르지 않습니다.");
     }
+
+    if (result.success === false) {
+      throw new Error(
+        result.message ||
+        result.error ||
+        "Google API 오류"
+      );
+    }
+
+    const keys = [
+      "data",
+      "accidents",
+      "records",
+      "result",
+      "values",
+      "items",
+      "rows",
+      "list",
+      "response",
+      "payload",
+      "body"
+    ];
 
     for (const key of keys) {
 
-      if (obj[key] !== undefined) {
+      if (result[key] !== undefined) {
 
-        const found = search(
-          obj[key],
-          depth + 1
+        const found = extractAccidentArray(
+          result[key]
         );
 
         if (found !== null) {
@@ -1406,64 +1394,129 @@ function extractAccidentArray(result) {
         }
 
       }
+
     }
 
-    return null;
+    throw new Error(
+      "API 응답에서 사고 배열을 찾지 못했습니다."
+    );
   }
 
-  return search(result, 0);
-}
- 
+  // 상태 통계
   function updateStatistics(list) {
 
-    let received = 0;
-    let arrived = 0;
-    let done = 0;
+    const total = list.length;
 
-    list.forEach(item => {
+    const received = list.filter(item =>
+      normalizeStatus(item.status) === "접수"
+    ).length;
 
-      const status = String(
-        item.status || ""
-      ).toLowerCase();
+    const arrived = list.filter(item =>
+      normalizeStatus(item.status) === "현장도착"
+    ).length;
 
-      if (
-        status.includes("완료") ||
-        status.includes("done") ||
-        status.includes("complete")
-      ) {
-        done++;
+    const done = list.filter(item =>
+      normalizeStatus(item.status) === "완료"
+    ).length;
+
+    const elements = {
+      statTotal: total,
+      statReceived: received,
+      statArrived: arrived,
+      statDone: done
+    };
+
+    Object.entries(elements).forEach(
+      ([id, value]) => {
+
+        const element =
+          document.getElementById(id);
+
+        if (element) {
+          element.textContent = value;
+        }
+
       }
-      else if (
-        status.includes("도착") ||
-        status.includes("arrived")
-      ) {
-        arrived++;
-      }
-      else {
-        received++;
-      }
-
-    });
-
-    document.getElementById("statTotal").textContent =
-      list.length;
-
-    document.getElementById("statReceived").textContent =
-      received;
-
-    document.getElementById("statArrived").textContent =
-      arrived;
-
-    document.getElementById("statDone").textContent =
-      done;
+    );
 
     if (countElement) {
+
       countElement.textContent =
-        `🆘 전체 사고 ${list.length}건 | 접수 ${received} | 현장도착 ${arrived} | 완료 ${done}`;
+        "🆘 전체 사고 " + total +
+        "건 | 🔴 접수 " + received +
+        "건 | 🟠 현장도착 " + arrived +
+        "건 | ⚫ 완료 " + done + "건";
+
     }
+
   }
 
-  // API 데이터 조회
+  // 상태 통일
+  function normalizeStatus(status) {
+
+    const value = String(status || "")
+      .trim()
+      .toLowerCase();
+
+    if (
+      value.includes("완료") ||
+      value.includes("done") ||
+      value.includes("complete")
+    ) {
+      return "완료";
+    }
+
+    if (
+      value.includes("도착") ||
+      value.includes("arrived")
+    ) {
+      return "현장도착";
+    }
+
+    return "접수";
+  }
+
+  // 사고 경과시간 계산
+  function getAgeMinutes(item) {
+
+    const fields = [
+      "timestamp",
+      "createdAt",
+      "created_at",
+      "date",
+      "datetime",
+      "receivedAt",
+      "received_at"
+    ];
+
+    let dateValue = null;
+
+    for (const field of fields) {
+
+      if (item[field]) {
+        dateValue = item[field];
+        break;
+      }
+
+    }
+
+    if (!dateValue) return null;
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return Math.max(
+      0,
+      Math.floor(
+        (Date.now() - date.getTime()) / 60000
+      )
+    );
+  }
+
+  // Google Apps Script 데이터 조회
   async function fetchAccidents() {
 
     if (loading) return;
@@ -1477,100 +1530,65 @@ function extractAccidentArray(result) {
         "#ffbf47"
       );
 
-      const response = await fetch(
-        ACCIDENT_API_URL + "?t=" + Date.now(),
-        {
-          method: "GET",
-          cache: "no-store"
-        }
-      );
+      const url =
+        ACCIDENT_API_URL +
+        "?action=list&t=" +
+        Date.now();
+
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store"
+      });
 
       if (!response.ok) {
         throw new Error(
-          "API HTTP 오류: " + response.status
+          "HTTP 오류: " + response.status
         );
       }
 
-// ========================================
-// API 응답 분석
-// ========================================
+      const result = await response.json();
 
-const result = await response.json();
+      console.log(
+        "Google API 원본 응답:",
+        result
+      );
 
-// 실제 API 응답 확인
-console.log(
-  "Google Apps Script 원본 응답:",
-  result
-);
+      const raw = extractAccidentArray(result);
 
-// 사고 배열 자동 추출
-const raw = extractAccidentArray(result);
+      accidents = raw.map(
+        function(item, index) {
+          return normalizeAccident(
+            item,
+            index + 1
+          );
+        }
+      );
 
-if (!raw) {
+      // 전역 데이터 저장
+      window.RescueAccidents = accidents;
 
-  console.error(
-    "API 응답 구조 분석 실패:",
-    {
-      response: result,
-      keys: Object.keys(result || {}),
-      responseType: typeof result
-    }
-  );
+      // 지도 갱신
+      if (window.RescueMap) {
+        window.RescueMap.renderAccidents(
+          accidents
+        );
+      }
 
-  throw new Error(
-    "API 응답에 사고 데이터 배열이 없습니다. " +
-    "Console에서 원본 응답을 확인하세요."
-  );
+      // 통계 갱신
+      updateStatistics(accidents);
 
-}
+      connected = true;
 
-// 데이터 개수 확인
-console.log(
-  "API 사고 데이터 추출 성공:",
-  raw.length
-);
-      
-      // ========================================
-// 사고 데이터 표준화
-// ========================================
+      setStatus(
+        "🟢 Google Apps Script API 연결 정상",
+        "#00ff9d"
+      );
 
-accidents = raw.map(function(item, index) {
-
-  return normalizeAccident(
-    item,
-    index + 1
-  );
-
-});
-
-// 전역 데이터 저장
-window.RescueAccidents = accidents;
-
-// 지도 갱신
-if (window.RescueMap) {
-
-  window.RescueMap.renderAccidents(
-    accidents
-  );
-
-}
-
-// 통계 갱신
-updateStatistics(accidents);
-
-// 연결 상태 갱신
-connected = true;
-
-setStatus(
-  "🟢 Google Apps Script API 연결 정상",
-  "#00ff9d"
-);
-
-console.log(
-  "사고 데이터 연결 완료:",
-  accidents.length,
-  accidents
-);
+      console.log(
+        "사고 데이터 수신 성공:",
+        accidents.length,
+        accidents
+      );
 
     }
     catch (error) {
@@ -1595,15 +1613,18 @@ console.log(
 
     }
     finally {
+
       loading = false;
+
     }
+
   }
 
+  // 30초마다 자동 갱신
   function connect() {
 
     fetchAccidents();
 
-    // 30초마다 자동 갱신
     if (timer) {
       clearInterval(timer);
     }
@@ -1616,33 +1637,40 @@ console.log(
     return true;
   }
 
+  // 외부 모듈 연결
   window.RescueFirebase = {
 
     connect,
 
-    getAccidents: function () {
+    getAccidents: function() {
       return accidents.slice();
     },
 
-    getAccident: async function (id) {
+    getAccident: async function(id) {
+
       return accidents.find(
-        item => String(item.id) === String(id)
+        item =>
+          String(item.id) === String(id)
       ) || null;
+
     },
 
-    updateAccidentStatus: async function () {
+    updateAccidentStatus: async function() {
+
       throw new Error(
-        "현재 API 조회 모드입니다. 상태 변경 API가 별도로 필요합니다."
+        "현재 조회 전용 API입니다."
       );
+
     },
 
-    isConnected: function () {
+    isConnected: function() {
       return connected;
     },
 
     refresh: fetchAccidents,
 
-    disconnect: function () {
+    disconnect: function() {
+
       if (timer) {
         clearInterval(timer);
         timer = null;
@@ -1654,13 +1682,17 @@ console.log(
         "⚪ API 연결 종료",
         "#aaaaaa"
       );
+
     }
 
   };
 
+  // 시작
   connect();
 
 })();
+</script>
+
 </script>
 
 <!-- ==========================================
@@ -1831,6 +1863,69 @@ function getAccidents() {
 
   }
 
+
+function normalizeStatus(status) {
+
+  const value = String(status || "")
+    .trim()
+    .toLowerCase();
+
+  if (
+    value.includes("완료") ||
+    value.includes("done") ||
+    value.includes("complete")
+  ) {
+    return "완료";
+  }
+
+  if (
+    value.includes("도착") ||
+    value.includes("arrived")
+  ) {
+    return "현장도착";
+  }
+
+  return "접수";
+}
+
+function getAgeMinutes(item) {
+
+  const fields = [
+    "timestamp",
+    "createdAt",
+    "created_at",
+    "date",
+    "datetime",
+    "receivedAt",
+    "received_at"
+  ];
+
+  let dateValue = null;
+
+  for (const field of fields) {
+    if (item[field]) {
+      dateValue = item[field];
+      break;
+    }
+  }
+
+  if (!dateValue) return null;
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return Math.max(
+    0,
+    Math.floor(
+      (Date.now() - date.getTime()) / 60000
+    )
+  );
+}
+
+ 
   // ========================================
   // LOCAL SEARCH ENGINE
   // ========================================
