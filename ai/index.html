@@ -1249,99 +1249,39 @@ header {
 </script>
 
 
-<!-- ==========================================
- SEARCH & RESCUE AI Ver3.0
- PART 3 : FIREBASE REALTIME DATABASE
-========================================== -->
 
-<script type="module">
-
-import {
-  initializeApp,
-  getApps
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-
-import {
-  getDatabase,
-  ref,
-  onValue,
-  update,
-  get
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js";
+/* ==========================================
+   PART 3 : GOOGLE APPS SCRIPT API
+   SEARCH & RESCUE AI Ver3.0
+========================================== */
 
 (function () {
-
   "use strict";
 
-  // 중복 실행 방지
   if (window.RescueFirebase) return;
 
-/* =========================================
-   FIREBASE PROJECT CONFIG
-========================================= */
+  const ACCIDENT_API_URL =
+    "https://script.google.com/macros/s/AKfycbwUbacHm34YkWh--zL_e590P6h4S5wQo3iF8tCVZu71ZaTunTwdZ1TMLVqkyuHu-izW/exec";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBDyJzehF8WKnfj4x32bpfeRhwyYlYORJ8",
-  authDomain: "search-rescue-ai.firebaseapp.com",
-
-  databaseURL: "https://search-rescue-ai-default-rtdb.asia-southeast1.firebasedatabase.app",
-
-  projectId: "search-rescue-ai",
-  storageBucket: "search-rescue-ai.firebasestorage.app",
-  messagingSenderId: "740361957385",
-  appId: "1:740361957385:web:aaa2dbee711bc8c3c488d8",
-  measurementId: "G-5NQMKZZWEL"
-};
-
-  // 실제 프로젝트 설정 확인
-  const configValid =
-  !!firebaseConfig.apiKey &&
-  !!firebaseConfig.projectId &&
-  !!firebaseConfig.databaseURL &&
-  firebaseConfig.databaseURL.startsWith("https://");
+  let accidents = [];
+  let connected = false;
+  let loading = false;
+  let timer = null;
 
   const statusElement =
-  document.getElementById("firebaseStatus");
+    document.getElementById("firebaseStatus");
 
   const countElement =
     document.getElementById("accidentCount");
 
-  let app;
-  let db;
-  let unsubscribe = null;
-
-  let accidents = [];
-
-  let isConnected = false;
-
-  // ========================================
-  // STATUS DISPLAY
-  // ========================================
-
-  function setConnectionStatus(message, color) {
-
+  function setStatus(message, color) {
     if (!statusElement) return;
 
     statusElement.textContent = message;
     statusElement.style.color = color;
-
   }
 
-  function setCountMessage(message) {
-
-    if (!countElement) return;
-
-    countElement.textContent = message;
-
-  }
-
-  // ========================================
-  // NORMALIZE DATA
-  // ========================================
-
-  function normalizeAccident(id, data) {
-
-    const item = data || {};
+  function normalizeAccident(item, index) {
 
     const lat = Number(
       item.lat ??
@@ -1358,52 +1298,49 @@ const firebaseConfig = {
     );
 
     return {
-
       ...item,
 
-      id: String(id),
+      id: String(
+        item.id ??
+        item.accidentNumber ??
+        index
+      ),
 
       accidentNumber:
-        item.accidentNumber ||
-        item.accident_number ||
-        id,
+        item.accidentNumber ??
+        item.accident_number ??
+        item.id ??
+        index,
 
       transmissionNumber:
-        item.transmissionNumber ||
-        item.transmission_number ||
+        item.transmissionNumber ??
+        item.transmission_number ??
         "-",
 
       title:
-        item.title ||
-        item.type ||
-        item.accidentType ||
+        item.title ??
+        item.type ??
+        item.accidentType ??
         "사고 정보",
 
       type:
-        item.type ||
-        item.accidentType ||
+        item.type ??
+        item.accidentType ??
         "기타",
 
       status:
-        item.status ||
+        item.status ??
         "접수",
 
-      lat: lat,
-
-      lng: lng,
+      lat,
+      lng,
 
       address:
-        item.address ||
-        item.locationName ||
+        item.address ??
+        item.locationName ??
         "위치 정보 없음"
-
     };
-
   }
-
-  // ========================================
-  // STATISTICS
-  // ========================================
 
   function updateStatistics(list) {
 
@@ -1411,7 +1348,7 @@ const firebaseConfig = {
     let arrived = 0;
     let done = 0;
 
-    list.forEach(function (item) {
+    list.forEach(item => {
 
       const status = String(
         item.status || ""
@@ -1422,362 +1359,195 @@ const firebaseConfig = {
         status.includes("done") ||
         status.includes("complete")
       ) {
-
         done++;
-
-      } else if (
+      }
+      else if (
         status.includes("도착") ||
         status.includes("arrived")
       ) {
-
         arrived++;
-
-      } else {
-
+      }
+      else {
         received++;
-
       }
 
     });
 
-    const total = list.length;
+    document.getElementById("statTotal").textContent =
+      list.length;
 
-    const elements = {
+    document.getElementById("statReceived").textContent =
+      received;
 
-      total: document.getElementById("statTotal"),
+    document.getElementById("statArrived").textContent =
+      arrived;
 
-      received: document.getElementById("statReceived"),
+    document.getElementById("statDone").textContent =
+      done;
 
-      arrived: document.getElementById("statArrived"),
-
-      done: document.getElementById("statDone")
-
-    };
-
-    if (elements.total)
-      elements.total.textContent = total;
-
-    if (elements.received)
-      elements.received.textContent = received;
-
-    if (elements.arrived)
-      elements.arrived.textContent = arrived;
-
-    if (elements.done)
-      elements.done.textContent = done;
-
-    setCountMessage(
-      "🆘 전체 사고 " + total +
-      "건 | 접수 " + received +
-      " | 현장도착 " + arrived +
-      " | 완료 " + done
-    );
-
+    if (countElement) {
+      countElement.textContent =
+        `🆘 전체 사고 ${list.length}건 | 접수 ${received} | 현장도착 ${arrived} | 완료 ${done}`;
+    }
   }
 
-  // ========================================
-  // MAP UPDATE
-  // ========================================
+  // API 데이터 조회
+  async function fetchAccidents() {
 
-  function updateMap(list) {
+    if (loading) return;
 
-    if (
-      window.RescueMap &&
-      typeof window.RescueMap.renderAccidents ===
-      "function"
-    ) {
-
-      window.RescueMap.renderAccidents(list);
-
-    } else {
-
-      console.warn(
-        "PART 2 지도 기능을 찾을 수 없습니다."
-      );
-
-    }
-
-  }
-
-  // ========================================
-  // RECEIVE REALTIME DATA
-  // ========================================
-
-  function receiveData(snapshot) {
-
-    const raw = snapshot.val();
-
-    if (!raw || typeof raw !== "object") {
-
-      accidents = [];
-
-    } else {
-
-      accidents = Object.entries(raw).map(
-        function ([id, data]) {
-
-          return normalizeAccident(id, data);
-
-        }
-      );
-
-    }
-
-    // 최신 데이터 저장
-    window.RescueAccidents = accidents;
-
-    // 지도 갱신
-    updateMap(accidents);
-
-    // 통계 갱신
-    updateStatistics(accidents);
-
-    console.log(
-      "Firebase 사고 데이터 갱신:",
-      accidents.length
-    );
-
-  }
-
-  // ========================================
-  // FIREBASE CONNECTION
-  // ========================================
-
-  function connect() {
-
-    if (!configValid) {
-
-      setConnectionStatus(
-        "🔴 Firebase 설정 필요",
-        "#ff5555"
-      );
-
-      setCountMessage(
-        "🆘 Firebase 설정값을 입력해주세요."
-      );
-
-      console.warn(
-        "PART 3: Firebase 설정값이 입력되지 않았습니다."
-      );
-
-      return false;
-
-    }
+    loading = true;
 
     try {
 
-      const existingApps = getApps();
-
-      app = existingApps.length
-        ? existingApps[0]
-        : initializeApp(firebaseConfig);
-
-      db = getDatabase(app);
-
-      setConnectionStatus(
-        "🟡 Firebase 연결 중...",
+      setStatus(
+        "🟡 Google API 데이터 조회 중...",
         "#ffbf47"
       );
 
-      // 실제 데이터 경로
-      const accidentRef = ref(
-        db,
-        "accidents"
-      );
-
-      // 실시간 데이터 수신
-      unsubscribe = onValue(
-
-        accidentRef,
-
-        function (snapshot) {
-
-          isConnected = true;
-
-          setConnectionStatus(
-            "🟢 Firebase 연결 정상",
-            "#00ff9d"
-          );
-
-          receiveData(snapshot);
-
-        },
-
-        function (error) {
-
-          isConnected = false;
-
-          setConnectionStatus(
-            "🔴 Firebase 오류",
-            "#ff5555"
-          );
-
-          console.error(
-            "Firebase 수신 오류:",
-            error
-          );
-
-          setCountMessage(
-            "🆘 데이터 수신 실패: " +
-            error.message
-          );
-
+      const response = await fetch(
+        ACCIDENT_API_URL + "?t=" + Date.now(),
+        {
+          method: "GET",
+          cache: "no-store"
         }
-
       );
 
-      return true;
+      if (!response.ok) {
+        throw new Error(
+          "API HTTP 오류: " + response.status
+        );
+      }
 
-    } catch (error) {
+      const result = await response.json();
 
-      console.error(
-        "Firebase 초기화 실패:",
-        error
+      // API 응답 배열 구조 대응
+      const raw =
+        Array.isArray(result) ? result :
+        Array.isArray(result.data) ? result.data :
+        Array.isArray(result.accidents) ? result.accidents :
+        Array.isArray(result.records) ? result.records :
+        null;
+
+      if (!raw) {
+        throw new Error(
+          "API 응답에서 사고 데이터 배열을 찾을 수 없습니다."
+        );
+      }
+
+      accidents = raw.map(normalizeAccident);
+
+      // 지도 및 AI 공유 데이터
+      window.RescueAccidents = accidents;
+
+      if (window.RescueMap) {
+        window.RescueMap.renderAccidents(accidents);
+      }
+
+      updateStatistics(accidents);
+
+      connected = true;
+
+      setStatus(
+        "🟢 Google Apps Script API 연결 정상",
+        "#00ff9d"
       );
 
-      setConnectionStatus(
-        "🔴 Firebase 초기화 실패",
+      console.log(
+        "Google API 사고 데이터:",
+        accidents
+      );
+
+    }
+    catch (error) {
+
+      connected = false;
+
+      setStatus(
+        "🔴 Google API 조회 실패",
         "#ff5555"
       );
 
-      return false;
+      console.error(
+        "사고 데이터 조회 오류:",
+        error
+      );
+
+      if (countElement) {
+        countElement.textContent =
+          "🆘 사고 데이터 조회 실패: " +
+          error.message;
+      }
 
     }
-
+    finally {
+      loading = false;
+    }
   }
 
-  // ========================================
-  // UPDATE ACCIDENT STATUS
-  // ========================================
+  function connect() {
 
-  async function updateAccidentStatus(
-    accidentId,
-    newStatus
-  ) {
+    fetchAccidents();
 
-    const allowedStatuses = [
-      "접수",
-      "현장도착",
-      "완료"
-    ];
-
-    if (!allowedStatuses.includes(newStatus)) {
-
-      throw new Error(
-        "허용되지 않은 사고 상태입니다."
-      );
-
+    // 30초마다 자동 갱신
+    if (timer) {
+      clearInterval(timer);
     }
 
-    if (!db) {
-
-      throw new Error(
-        "Firebase 연결이 필요합니다."
-      );
-
-    }
-
-    if (!accidentId) {
-
-      throw new Error(
-        "사고번호가 없습니다."
-      );
-
-    }
-
-    const accidentRef = ref(
-      db,
-      "accidents/" + accidentId
+    timer = setInterval(
+      fetchAccidents,
+      30000
     );
-
-    await update(accidentRef, {
-
-      status: newStatus,
-
-      updatedAt: Date.now()
-
-    });
 
     return true;
-
   }
-
-  // ========================================
-  // READ SINGLE ACCIDENT
-  // ========================================
-
-  async function getAccident(accidentId) {
-
-    if (!db) {
-      throw new Error("Firebase 연결이 필요합니다.");
-    }
-
-    const accidentRef = ref(
-      db,
-      "accidents/" + accidentId
-    );
-
-    const snapshot = await get(accidentRef);
-
-    if (!snapshot.exists()) {
-      return null;
-    }
-
-    return normalizeAccident(
-      accidentId,
-      snapshot.val()
-    );
-
-  }
-
-  // ========================================
-  // PUBLIC API
-  // ========================================
 
   window.RescueFirebase = {
 
-    connect: connect,
+    connect,
 
     getAccidents: function () {
       return accidents.slice();
     },
 
-    getAccident: getAccident,
-
-    updateAccidentStatus:
-      updateAccidentStatus,
-
-    isConnected: function () {
-      return isConnected;
+    getAccident: async function (id) {
+      return accidents.find(
+        item => String(item.id) === String(id)
+      ) || null;
     },
 
+    updateAccidentStatus: async function () {
+      throw new Error(
+        "현재 API 조회 모드입니다. 상태 변경 API가 별도로 필요합니다."
+      );
+    },
+
+    isConnected: function () {
+      return connected;
+    },
+
+    refresh: fetchAccidents,
+
     disconnect: function () {
-
-      if (unsubscribe) {
-
-        unsubscribe();
-
-        unsubscribe = null;
-
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
       }
 
-      isConnected = false;
+      connected = false;
 
-      setConnectionStatus(
-        "⚪ Firebase 연결 종료",
+      setStatus(
+        "⚪ API 연결 종료",
         "#aaaaaa"
       );
-
     }
 
   };
 
-  // 자동 연결
   connect();
 
 })();
 
-</script>
 
 
 <!-- ==========================================
