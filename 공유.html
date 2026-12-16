@@ -930,60 +930,65 @@ async function postAccident(payload){
    GET
 ===================================================== */
 
+
 async function getAccidents(){
 
-    const response =
-        await fetch(
-            ACCIDENT_API_URL +
-            "?action=list&t=" +
-            Date.now(),
-            {
-                method:"GET",
-                cache:"no-store"
-            }
-        );
+    const url =
+        ACCIDENT_API_URL +
+        "?action=list&t=" +
+        Date.now();
+
+    console.log("사고 데이터 조회:", url);
+
+    const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store"
+    });
 
     if(!response.ok){
-
         throw new Error(
-            "HTTP " +
-            response.status
+            "API HTTP 오류: " + response.status
         );
-
     }
 
-    const data =
-        await response.json();
+    const text = await response.text();
 
-    if(Array.isArray(data)){
-        return data;
+    let result;
+
+    try {
+        result = JSON.parse(text);
+    }
+    catch(error){
+        throw new Error(
+            "JSON 변환 실패: " + text.substring(0, 300)
+        );
     }
 
-    if(
-        data &&
-        Array.isArray(data.data)
-    ){
-        return data.data;
+    let rows = [];
+
+    if(Array.isArray(result)){
+        rows = result;
+    }
+    else if(Array.isArray(result.data)){
+        rows = result.data;
+    }
+    else if(Array.isArray(result.items)){
+        rows = result.items;
+    }
+    else if(Array.isArray(result.rows)){
+        rows = result.rows;
+    }
+    else {
+        throw new Error(
+            "API 응답에 사고 데이터 배열이 없습니다."
+        );
     }
 
-    if(
-        data &&
-        Array.isArray(data.items)
-    ){
-        return data.items;
-    }
+    console.log("사고 데이터 갱신:", rows.length);
+    console.table(rows);
 
-    if(
-        data &&
-        Array.isArray(data.rows)
-    ){
-        return data.rows;
-    }
-
-    return [];
-
+    return rows;
 }
-
 
 /* =====================================================
    문자열 정규화
