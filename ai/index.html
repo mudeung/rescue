@@ -1162,18 +1162,16 @@ header {
 
   }
 
-  // 현재 GPS 위치 확인
-  function locateUser() {
-
-    if (!navigator.geolocation) {
-      alert("이 브라우저는 GPS 기능을 지원하지 않습니다.");
-      return;
-    }
-
     navigator.geolocation.getCurrentPosition(
 
       
+// ========================================
 // 현재 GPS 위치 확인
+// ========================================
+
+let userLocationMarker = null;
+let userAccuracyCircle = null;
+
 function locateUser() {
 
   if (!navigator.geolocation) {
@@ -1183,7 +1181,6 @@ function locateUser() {
 
   navigator.geolocation.getCurrentPosition(
 
-    // 기존 성공 콜백을 이 코드로 교체
     function(position) {
 
       const lat = position.coords.latitude;
@@ -1195,7 +1192,17 @@ function locateUser() {
         duration: 1.5
       });
 
-      L.circle([lat, lng], {
+      // 기존 GPS 표시 제거
+      if (userLocationMarker) {
+        map.removeLayer(userLocationMarker);
+      }
+
+      if (userAccuracyCircle) {
+        map.removeLayer(userAccuracyCircle);
+      }
+
+      // 정확도 원
+      userAccuracyCircle = L.circle([lat, lng], {
         radius: accuracy,
         color: "#008cff",
         weight: 2,
@@ -1203,62 +1210,23 @@ function locateUser() {
         fillOpacity: 0.12
       }).addTo(map);
 
-      L.circleMarker([lat, lng], {
+      // 현재 위치 마커
+      userLocationMarker = L.circleMarker([lat, lng], {
         radius: 9,
         color: "#ffffff",
         weight: 3,
         fillColor: "#008cff",
         fillOpacity: 1
-      })
-      .addTo(map)
-      .bindPopup(
+      }).addTo(map);
+
+      userLocationMarker.bindPopup(
         "📍 현재 내 위치<br>" +
         "위도: " + lat.toFixed(7) + "<br>" +
         "경도: " + lng.toFixed(7) + "<br>" +
         "위치 정확도: ±" + accuracy.toFixed(1) + "m"
-      )
-      .openPopup();
+      ).openPopup();
 
     },
-
-    function(error) {
-      alert("GPS 위치 확인에 실패했습니다: " + error.message);
-    },
-
-    {
-      enableHighAccuracy: true,
-      timeout: 30000,
-      maximumAge: 0
-    }
-
-  );
-
-}
-
-      function (error) {
-
-        const messages = {
-          1: "위치 권한이 거부되었습니다.",
-          2: "현재 위치를 확인할 수 없습니다.",
-          3: "GPS 응답 시간이 초과되었습니다."
-        };
-
-        alert(
-          messages[error.code] ||
-          "GPS 위치 확인에 실패했습니다."
-        );
-
-      },
-
-      {
-  enableHighAccuracy: true,
-  timeout: 30000,
-  maximumAge: 0
-}
-
-    );
-
-  }
 
   // 외부 PART에서 사용할 API
  window.RescueMap = {
