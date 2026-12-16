@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -3128,60 +3129,47 @@ window.geminiReady = function() {
 
 
 /* =========================================
-   GEMINI QUESTION + AUTO RETRY
+   GEMINI QUESTION + SMART RETRY
 ========================================= */
 
 window.askGemini = async function(question) {
 
   if (!window.geminiReady()) {
-
     throw new Error(
       "Gemini AI가 아직 초기화되지 않았습니다."
     );
-
   }
 
   const context = window.getRescueContext();
 
   const prompt = `
-
 [SEARCH & RESCUE AI 실시간 상황정보]
 
 아래 JSON은 실제 웹사이트에서 전달된 사고정보입니다.
 
 ${context}
 
-
 [구조대원 질문]
-
 ${question}
-
 
 [분석 지침]
 
-1. 전체 사고와 현재 지도 내 사고를 구분하세요.
-2. 사고 건수는 실제 데이터 기준으로 계산하세요.
+1. 실제 사고 데이터만 사용하세요.
+2. 전체 사고와 현재 지도 내 사고를 구분하세요.
 3. 접수, 현장도착, 완료 상태를 구분하세요.
 4. 미처리 사고의 경과시간을 분석하세요.
 5. 오래된 미처리 사고를 우선 확인 대상으로 제시하세요.
-6. 사고 유형과 위치를 함께 설명하세요.
-7. 사고번호와 전송번호를 정확하게 표시하세요.
-8. GPS 좌표가 없으면 없다고 설명하세요.
-9. 데이터에 없는 내용은 추측하지 마세요.
+6. 사고번호와 전송번호를 구분하세요.
+7. GPS 좌표가 없으면 없다고 설명하세요.
+8. 데이터에 없는 내용은 추측하지 마세요.
+9. 개인정보를 불필요하게 노출하지 마세요.
 10. 한국어로 답변하세요.
 11. 실제 구조대의 현장 판단과 지휘를 대신하지 마세요.
-
 `;
 
-  /* 자동 재시도 설정 */
+  const maxRetries = 4;
 
-  const maxRetries = 3;
-
-  for (
-    let attempt = 0;
-    attempt < maxRetries;
-    attempt++
-  ) {
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
 
     try {
 
@@ -3192,51 +3180,62 @@ ${question}
         maxRetries
       );
 
-      const response =
-        await geminiChat.sendMessage(prompt);
+      const response = await geminiChat.sendMessage(prompt);
 
-      console.log(
-        "Gemini 응답 성공"
-      );
+      const answer = response.response.text();
 
-      return response.response.text();
+      if (!answer) {
+        throw new Error("Gemini에서 빈 응답을 반환했습니다.");
+      }
+
+      console.log("Gemini 응답 성공");
+
+      return answer;
 
     }
 
     catch(error) {
 
-      console.error(
-        "Gemini 응답 오류:",
-        error
-      );
-
       const message = String(
         error?.message || error
       );
 
-      const isOverloaded =
-        message.includes("429") ||
-        message.includes("GEMINI_DEVELOPER_OVERLOADED");
+      const errorCode = String(
+        error?.code || ""
+      );
 
-      if (!isOverloaded) {
+      console.error(
+        "Gemini 오류:",
+        errorCode,
+        message
+      );
+
+      // 일시적인 서버 및 네트워크 오류 판별
+      const retryable =
+        /429|500|502|503|504|deadline expired|temporarily unavailable|overloaded|timeout|fetch-error/i
+        .test(message + " " + errorCode);
+
+      if (!retryable) {
         throw error;
       }
 
+      // 마지막 요청이면 종료
       if (attempt === maxRetries - 1) {
-
         throw new Error(
-          "Gemini 서버 과부하입니다. 잠시 후 다시 질문해주세요."
+          "Gemini 서버가 계속 응답하지 않습니다.\n" +
+          "잠시 후 다시 질문해주세요.\n" +
+          "마지막 오류: " + message
         );
-
       }
 
+      // 지수형 대기: 2초, 4초, 8초
       const delay =
         2000 * Math.pow(2, attempt);
 
-      console.log(
-        "Gemini 자동 재시도 대기:",
+      console.warn(
+        "Gemini 자동 재시도:",
         delay,
-        "ms"
+        "ms 후 재요청"
       );
 
       await new Promise(resolve =>
@@ -3248,7 +3247,6 @@ ${question}
   }
 
 };
-
 
 /* =========================================
    GEMINI + LOCAL AI INTEGRATION
