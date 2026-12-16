@@ -1338,6 +1338,82 @@ header {
     };
   }
 
+// ========================================
+// API 응답 데이터 자동 추출
+// ========================================
+
+function extractAccidentArray(result) {
+
+  if (Array.isArray(result)) {
+    return result;
+  }
+
+  if (!result || typeof result !== "object") {
+    return null;
+  }
+
+  if (result.success === false) {
+    throw new Error(
+      result.message ||
+      result.error ||
+      "Google Apps Script 오류"
+    );
+  }
+
+  const keys = [
+    "data",
+    "accidents",
+    "records",
+    "result",
+    "values",
+    "items",
+    "rows",
+    "list",
+    "response",
+    "payload"
+  ];
+
+  const visited = new WeakSet();
+
+  function search(obj, depth) {
+
+    if (
+      !obj ||
+      typeof obj !== "object" ||
+      depth > 6 ||
+      visited.has(obj)
+    ) {
+      return null;
+    }
+
+    visited.add(obj);
+
+    if (Array.isArray(obj)) {
+      return obj;
+    }
+
+    for (const key of keys) {
+
+      if (obj[key] !== undefined) {
+
+        const found = search(
+          obj[key],
+          depth + 1
+        );
+
+        if (found !== null) {
+          return found;
+        }
+
+      }
+    }
+
+    return null;
+  }
+
+  return search(result, 0);
+}
+ 
   function updateStatistics(list) {
 
     let received = 0;
@@ -1415,72 +1491,86 @@ header {
         );
       }
 
-      const result = await response.json();
+// ========================================
+// API 응답 분석
+// ========================================
 
-      // API 응답 배열 구조 대응
-      const raw =
-        Array.isArray(result) ? result :
-        Array.isArray(result.data) ? result.data :
-        Array.isArray(result.accidents) ? result.accidents :
-        Array.isArray(result.records) ? result.records :
-        null;
+const result = await response.json();
 
-      if (!raw) {
-        throw new Error(
-          "API 응답에서 사고 데이터 배열을 찾을 수 없습니다."
-        );
-      }
+// 실제 API 응답 확인
+console.log(
+  "Google Apps Script 원본 응답:",
+  result
+);
 
+// 사고 배열 자동 추출
+const raw = extractAccidentArray(result);
+
+if (!raw) {
+
+  console.error(
+    "API 응답 구조 분석 실패:",
+    {
+      response: result,
+      keys: Object.keys(result || {}),
+      responseType: typeof result
+    }
+  );
+
+  throw new Error(
+    "API 응답에 사고 데이터 배열이 없습니다. " +
+    "Console에서 원본 응답을 확인하세요."
+  );
+
+}
+
+// 데이터 개수 확인
+console.log(
+  "API 사고 데이터 추출 성공:",
+  raw.length
+);
       
-      // API 응답 데이터를 표준 형식으로 변환
-      accidents = raw.map(function(item, index) {
+      // ========================================
+// 사고 데이터 표준화
+// ========================================
 
-        return normalizeAccident(
-          item,
-          index + 1
-        );
+accidents = raw.map(function(item, index) {
 
-      });
+  return normalizeAccident(
+    item,
+    index + 1
+  );
 
-      // 전체 사고 데이터를 전역 저장
-      window.RescueAccidents = accidents;
+});
 
-      // 지도 마커 갱신
-      if (window.RescueMap) {
-        window.RescueMap.renderAccidents(accidents);
-      }
+// 전역 데이터 저장
+window.RescueAccidents = accidents;
 
-      // 사고 통계 갱신
-      updateStatistics(accidents);
+// 지도 갱신
+if (window.RescueMap) {
 
-      // Gemini 공유 데이터 확인
-      console.log(
-        "PART 3 사고 데이터 저장 완료:",
-        window.RescueAccidents.length,
-        window.RescueAccidents
-      );
+  window.RescueMap.renderAccidents(
+    accidents
+  );
 
+}
 
-      // 지도 및 AI 공유 데이터
-      window.RescueAccidents = accidents;
+// 통계 갱신
+updateStatistics(accidents);
 
-      if (window.RescueMap) {
-        window.RescueMap.renderAccidents(accidents);
-      }
+// 연결 상태 갱신
+connected = true;
 
-      updateStatistics(accidents);
+setStatus(
+  "🟢 Google Apps Script API 연결 정상",
+  "#00ff9d"
+);
 
-      connected = true;
-
-      setStatus(
-        "🟢 Google Apps Script API 연결 정상",
-        "#00ff9d"
-      );
-
-      console.log(
-        "Google API 사고 데이터:",
-        accidents
-      );
+console.log(
+  "사고 데이터 연결 완료:",
+  accidents.length,
+  accidents
+);
 
     }
     catch (error) {
