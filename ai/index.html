@@ -1798,87 +1798,64 @@ import {
 
 async function getAccidents() {
 
-  // 1. 이미 로딩된 데이터 확인
-  if (
-    Array.isArray(window.RescueAccidents) &&
-    window.RescueAccidents.length > 0
-  ) {
-    return window.RescueAccidents;
-  }
-
-  // 2. Firebase 데이터 확인
-  if (
-    window.RescueFirebase &&
-    typeof window.RescueFirebase.getAccidents === "function"
-  ) {
-
-    const firebaseData =
-      await window.RescueFirebase.getAccidents();
-
+    // 1. 전역 사고 데이터 확인
     if (
-      Array.isArray(firebaseData) &&
-      firebaseData.length > 0
+        Array.isArray(window.RescueAccidents) &&
+        window.RescueAccidents.length > 0
+    ) {
+        return window.RescueAccidents;
+    }
+
+    // 2. 기존 API 새로고침
+    if (
+        window.RescueFirebase &&
+        typeof window.RescueFirebase.refresh === "function"
     ) {
 
-      window.RescueAccidents = firebaseData;
+        try {
+            await window.RescueFirebase.refresh();
+        } catch (error) {
+            console.error("사고 데이터 갱신 실패:", error);
+        }
 
-      return firebaseData;
-    }
-  }
-
-  // 3. Apps Script 데이터 확인
-  try {
-
-    const API_URL = "여기에_기존_APPS_SCRIPT_WEB_APP_URL";
-
-    const response = await fetch(
-      API_URL + "?action=list"
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        "Apps Script 응답 오류: " + response.status
-      );
     }
 
-    const data = await response.json();
-
-    if (Array.isArray(data)) {
-
-      window.RescueAccidents = data;
-
-      console.log(
-        "Apps Script 사고 데이터 수신:",
-        data.length,
-        data
-      );
-
-      return data;
+    // 3. 다시 전역 데이터 확인
+    if (
+        Array.isArray(window.RescueAccidents)
+    ) {
+        return window.RescueAccidents;
     }
 
-  } catch (error) {
+    // 4. Firebase 모듈 확인
+    if (
+        window.RescueFirebase &&
+        typeof window.RescueFirebase.getAccidents === "function"
+    ) {
 
-    console.error(
-      "Apps Script 데이터 연결 오류:",
-      error
-    );
+        const data =
+            await window.RescueFirebase.getAccidents();
 
-  }
+        if (Array.isArray(data)) {
+            window.RescueAccidents = data;
+            return data;
+        }
 
-  console.error(
-    "사고 데이터 연결 실패"
-  );
+    }
 
-  return [];
+    console.error("사고 데이터 연결 실패");
+
+    return [];
 }
+
 
   // ========================================
   // MAP FILTER
   // ========================================
 
-  function getVisibleAccidents() {
+  async function getVisibleAccidents() {
 
-    const all = getAccidents();
+    const all = await getAccidents();
 
     if (!window.RescueMap) return all;
 
@@ -1888,22 +1865,22 @@ async function getAccidents() {
 
     const bounds = map.getBounds();
 
-    return all.filter(function (item) {
+    return all.filter(function(item) {
 
-      const lat = Number(item.lat);
-      const lng = Number(item.lng);
+        const lat = Number(item.lat);
+        const lng = Number(item.lng);
 
-      if (
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lng)
-      ) return false;
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng)
+        ) {
+            return false;
+        }
 
-      return bounds.contains([lat, lng]);
+        return bounds.contains([lat, lng]);
 
     });
-
-  }
-
+}
 
 function normalizeStatus(status) {
 
@@ -1971,13 +1948,13 @@ function getAgeMinutes(item) {
   // LOCAL SEARCH ENGINE
   // ========================================
 
-  function localSearch(question) {
+ async function localSearch(question) {
 
     const q = String(question || "")
       .toLowerCase()
       .trim();
 
-    const all = getAccidents();
+   const all = await getAccidents();
 
     if (!all.length) {
 
@@ -2000,7 +1977,7 @@ function getAgeMinutes(item) {
       })
     ) {
 
-      filtered = getVisibleAccidents();
+      filtered = await getVisibleAccidents();
 
     }
 
@@ -2270,7 +2247,7 @@ function getAgeMinutes(item) {
 
   async function askGemini(question) {
 
-    const all = getAccidents();
+    const all = await getAccidents();
 
     if (!all.length) {
 
@@ -2280,7 +2257,7 @@ function getAgeMinutes(item) {
 
     }
 
-    const visible = getVisibleAccidents();
+    const visible = await getVisibleAccidents();
 
     const isMapQuestion =
       /지도|범위|화면에 표시/.test(question);
@@ -2437,7 +2414,7 @@ ${JSON.stringify(safeData)}
         error
       );
 
-      const localResult = localSearch(question);
+      const localResult = await localSearch(question);
 
       showResult(
         "⚠️ Gemini AI 응답 실패\n" +
