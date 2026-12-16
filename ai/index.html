@@ -1795,37 +1795,78 @@ import {
   // SAFE DATA
   // ========================================
 
-function getAccidents() {
 
-  // 1. 전역 사고 데이터 확인
-  let list = window.RescueAccidents;
+async function getAccidents() {
 
-  if (Array.isArray(list) && list.length > 0) {
-    return list;
+  // 1. 이미 로딩된 데이터 확인
+  if (
+    Array.isArray(window.RescueAccidents) &&
+    window.RescueAccidents.length > 0
+  ) {
+    return window.RescueAccidents;
   }
 
-  // 2. RescueFirebase API 확인
+  // 2. Firebase 데이터 확인
   if (
     window.RescueFirebase &&
     typeof window.RescueFirebase.getAccidents === "function"
   ) {
 
-    list = window.RescueFirebase.getAccidents();
+    const firebaseData =
+      await window.RescueFirebase.getAccidents();
 
-    if (Array.isArray(list) && list.length > 0) {
+    if (
+      Array.isArray(firebaseData) &&
+      firebaseData.length > 0
+    ) {
 
-      window.RescueAccidents = list;
+      window.RescueAccidents = firebaseData;
 
-      return list;
+      return firebaseData;
     }
   }
 
-  console.error(
-    "Gemini 사고 데이터 연결 실패",
-    {
-      RescueAccidents: window.RescueAccidents,
-      RescueFirebase: window.RescueFirebase
+  // 3. Apps Script 데이터 확인
+  try {
+
+    const API_URL = "여기에_기존_APPS_SCRIPT_WEB_APP_URL";
+
+    const response = await fetch(
+      API_URL + "?action=list"
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        "Apps Script 응답 오류: " + response.status
+      );
     }
+
+    const data = await response.json();
+
+    if (Array.isArray(data)) {
+
+      window.RescueAccidents = data;
+
+      console.log(
+        "Apps Script 사고 데이터 수신:",
+        data.length,
+        data
+      );
+
+      return data;
+    }
+
+  } catch (error) {
+
+    console.error(
+      "Apps Script 데이터 연결 오류:",
+      error
+    );
+
+  }
+
+  console.error(
+    "사고 데이터 연결 실패"
   );
 
   return [];
