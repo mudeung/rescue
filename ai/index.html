@@ -1811,19 +1811,32 @@ async function initializeGemini() {
     }
 
     // 1. Firebase 앱 초기화
-    const existingApps = getApps();
+    
+const existingApps = getApps();
 
-    const app = existingApps.length
-      ? existingApps[0]
-      : initializeApp(firebaseConfig);
+const firebaseApp = existingApps.length
+  ? existingApps[0]
+  : initializeApp(firebaseConfig);
 
-    // 2. Firebase App Check 초기화
-    const appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(
-        "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ"
-      ),
-      isTokenAutoRefreshEnabled: true
-    });
+// Firebase App Check 초기화
+const appCheck = initializeAppCheck(firebaseApp, {
+  provider: new ReCaptchaEnterpriseProvider(
+    "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ"
+  ),
+  isTokenAutoRefreshEnabled: true
+});
+
+// Gemini 초기화
+const ai = getAI(firebaseApp, {
+  backend: new GoogleAIBackend()
+});
+
+
+// Gemini 초기화
+const ai = getAI(firebaseApp, {
+  backend: new GoogleAIBackend()
+});
+
 
     // 3. Gemini 초기화
     const ai = getAI(app, {
