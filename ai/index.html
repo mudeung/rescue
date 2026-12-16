@@ -2718,7 +2718,8 @@ let geminiChat = null;
 
 let geminiInitialized = false;
 let firebaseInitialized = false;
-
+// Gemini 중복 요청 방지
+let geminiRequestRunning = false;
 
 /* =========================================
    STATUS
@@ -3254,6 +3255,16 @@ ${question}
 
 window.askRescueAssistant = async function() {
 
+  // 중복 질문 방지
+  if(geminiRequestRunning) {
+    console.log("Gemini 요청 진행 중입니다.");
+    return;
+  }
+
+  geminiRequestRunning = true;
+
+  try {
+
   const input = document.getElementById("aiQuestion");
 
   const result = document.getElementById("aiResult");
@@ -3356,8 +3367,16 @@ window.askRescueAssistant = async function() {
 
   askLocalAI();
 
-};
+  }
+  finally {
 
+    geminiRequestRunning = false;
+
+    console.log("Gemini 요청 종료");
+
+  }
+
+};
 
 /* =========================================
    INITIALIZE FIREBASE
