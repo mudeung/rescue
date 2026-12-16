@@ -1715,6 +1715,11 @@ import {
   GoogleAIBackend
 } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
 
+ import {
+  initializeAppCheck,
+  ReCaptchaV3Provider
+} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js";
+
 (function () {
 
 "use strict";
@@ -1807,6 +1812,18 @@ async function initializeGemini() {
     const app = getApps().length
       ? getApp()
       : initializeApp(firebaseConfig);
+
+   const app = existingApps.length
+  ? existingApps[0]
+  : initializeApp(firebaseConfig);
+
+// Firebase App Check 초기화
+const appCheck = initializeAppCheck(app, {
+  provider: new ReCaptchaV3Provider(
+    "여기에_RECAPTCHA_SITE_KEY"
+  ),
+  isTokenAutoRefreshEnabled: true
+});
 
     // Gemini AI 연결
     const ai = getAI(app, {
