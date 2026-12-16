@@ -1719,19 +1719,15 @@ import {
   GoogleAIBackend
 } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
 
-(function () {
 
+
+(function () {
 "use strict";
 
 if (window.RescueAI) return;
 
-// ========================================
-// FIREBASE CONFIG
-// 기존 설정 유지
-// ========================================
-
- const firebaseConfig = {
-  apiKey: "AIzaSyBDyJzehF8WKnfj4x32bpfeRhwyYlYORJ8",
+const firebaseConfig = {
+  apiKey: "기존 Firebase API KEY",
   authDomain: "search-rescue-ai.firebaseapp.com",
   projectId: "search-rescue-ai",
   storageBucket: "search-rescue-ai.firebasestorage.app",
@@ -1739,10 +1735,6 @@ if (window.RescueAI) return;
   appId: "1:740361957385:web:aaa2dbee711bc8c3c488d8",
   measurementId: "G-5NQMKZZWEL"
 };
-
-// ========================================
-// DOM ELEMENT
-// ========================================
 
 const statusElement =
   document.getElementById("geminiStatus");
@@ -1765,33 +1757,20 @@ const questionInput =
 const resultElement =
   document.getElementById("aiResult");
 
-// ========================================
-// STATE
-// ========================================
-
 let model = null;
 let aiReady = false;
 let busy = false;
 
-// ========================================
-// STATUS
-// ========================================
-
 function setStatus(message, color) {
-
   if (!statusElement) return;
-
   statusElement.textContent = message;
   statusElement.style.color = color;
-
 }
 
 function showResult(message) {
-
-  if (!resultElement) return;
-
-  resultElement.textContent = message;
-
+  if (resultElement) {
+    resultElement.textContent = message;
+  }
 }
 
 // ========================================
@@ -1803,47 +1782,51 @@ async function initializeGemini() {
 
   try {
 
-    if (
-      !firebaseConfig.apiKey ||
-      !firebaseConfig.projectId
-    ) {
-      throw new Error("Firebase 설정값을 확인하세요.");
+    setStatus(
+      "🟡 Firebase 초기화 중...",
+      "#ffbf47"
+    );
+
+    const existingApps = getApps();
+
+    const firebaseApp = existingApps.length
+      ? existingApps[0]
+      : initializeApp(firebaseConfig);
+
+    // App Check 중복 초기화 방지
+    let appCheck;
+
+    try {
+
+      appCheck = initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaEnterpriseProvider(
+          "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ"
+        ),
+        isTokenAutoRefreshEnabled: true
+      });
+
+    } catch (error) {
+
+      if (
+        error.code === "app-check/already-initialized"
+      ) {
+        console.warn("App Check가 이미 초기화되었습니다.");
+      } else {
+        throw error;
+      }
+
     }
 
-    // 1. Firebase 앱 초기화
-    
-const existingApps = getApps();
+    setStatus(
+      "🟡 Gemini 연결 중...",
+      "#ffbf47"
+    );
 
-const firebaseApp = existingApps.length
-  ? existingApps[0]
-  : initializeApp(firebaseConfig);
-
-// Firebase App Check 초기화
-const appCheck = initializeAppCheck(firebaseApp, {
-  provider: new ReCaptchaEnterpriseProvider(
-    "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ"
-  ),
-  isTokenAutoRefreshEnabled: true
-});
-
-// Gemini 초기화
-const ai = getAI(firebaseApp, {
-  backend: new GoogleAIBackend()
-});
-
-
-// Gemini 초기화
-const ai = getAI(firebaseApp, {
-  backend: new GoogleAIBackend()
-});
-
-
-    // 3. Gemini 초기화
-    const ai = getAI(app, {
+    // Gemini 초기화
+    const ai = getAI(firebaseApp, {
       backend: new GoogleAIBackend()
     });
 
-    // 4. Gemini 모델 설정
     model = getGenerativeModel(ai, {
       model: "gemini-2.5-flash",
       generationConfig: {
@@ -1852,66 +1835,15 @@ const ai = getAI(firebaseApp, {
       }
     });
 
-    aiReady = true;
-
-    setStatus(
-      "🟢 Gemini AI 준비 완료",
-      "#00ff9d"
+    // 실제 연결 테스트
+    const testResponse = await model.generateContent(
+      "한국어로 연결 테스트라고 짧게 답변하세요."
     );
 
-    console.log("Firebase App Check 초기화 완료");
-    console.log("Gemini AI 준비 완료");
-
-    return true;
-
-  } catch (error) {
-
-    aiReady = false;
-
-    console.error("Gemini 초기화 오류:", error);
-
-    setStatus(
-      "🔴 Gemini 연결 실패",
-      "#ff5555"
-    );
-
-    return false;
-  }
-}
-
-    // Gemini AI 연결
-    const ai = getAI(app, {
-      backend: new GoogleAIBackend()
-    });
-
-    // Gemini 모델 생성
-    model = getGenerativeModel(ai, {
-
-      model: "gemini-2.5-flash",
-
-      generationConfig: {
-
-        temperature: 0.2,
-
-        maxOutputTokens: 2048
-
-      }
-
-    });
-
-    // 실제 API 호출 테스트
-    const testResponse =
-      await model.generateContent(
-        "한국어로 연결 테스트라고 짧게 답변하세요."
-      );
-
-    const testText =
-      testResponse.response.text();
+    const testText = testResponse.response.text();
 
     if (!testText) {
-      throw new Error(
-        "Gemini 테스트 응답이 비어 있습니다."
-      );
+      throw new Error("Gemini 응답이 비어 있습니다.");
     }
 
     aiReady = true;
@@ -1921,9 +1853,9 @@ const ai = getAI(firebaseApp, {
       "#00ff9d"
     );
 
-    console.log(
-      "Gemini 연결 성공"
-    );
+    console.log("Firebase 초기화 완료");
+    console.log("App Check 초기화 완료");
+    console.log("Gemini AI 연결 성공");
 
     return true;
 
@@ -1932,21 +1864,18 @@ const ai = getAI(firebaseApp, {
     aiReady = false;
     model = null;
 
+    console.error("Gemini 초기화 오류:", error);
+
     setStatus(
       "🔴 Gemini 연결 실패",
       "#ff5555"
     );
 
-    console.error(
-      "Gemini 초기화 오류:",
-      error
-    );
-
     return false;
 
   }
-
 }
+
 
 // ========================================
 // ACCIDENT DATA
@@ -2486,8 +2415,8 @@ async function handleQuestion(question) {
 // PANEL CONTROL
 // ========================================
 
-function openPanel() {
 
+function openPanel() {
   if (!panel) return;
 
   panel.style.display = "block";
@@ -2495,16 +2424,70 @@ function openPanel() {
   if (questionInput) {
     questionInput.focus();
   }
-
 }
 
 function closePanel() {
-
-  if (!panel) return;
-
-  panel.style.display = "none";
-
+  if (panel) {
+    panel.style.display = "none";
+  }
 }
+
+if (openButton) {
+  openButton.addEventListener("click", openPanel);
+}
+
+if (closeButton) {
+  closeButton.addEventListener("click", closePanel);
+}
+
+if (askButton) {
+  askButton.addEventListener("click", () => {
+    handleQuestion(questionInput.value);
+  });
+}
+
+if (questionInput) {
+  questionInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      handleQuestion(questionInput.value);
+    }
+  });
+}
+
+document.querySelectorAll(
+  ".ai-examples button[data-question]"
+).forEach(button => {
+  button.addEventListener("click", () => {
+
+    const question = button.dataset.question || "";
+
+    if (questionInput) {
+      questionInput.value = question;
+    }
+
+    handleQuestion(question);
+  });
+});
+
+window.RescueAI = {
+  initialize: initializeGemini,
+  ask: handleQuestion,
+  localSearch: localSearch,
+  open: openPanel,
+  close: closePanel,
+  isReady: () => aiReady
+};
+
+initializeGemini();
+
+console.log(
+  "SEARCH & RESCUE AI Gemini 모듈 시작"
+);
+
+})();
+</script>
+
 
 // ========================================
 // EVENT LISTENERS
