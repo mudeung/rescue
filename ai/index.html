@@ -1246,12 +1246,9 @@ header {
 })();
 </script>
 
-
-
-/* ==========================================
+<!-- ==========================================
    PART 3 : GOOGLE APPS SCRIPT API
-   SEARCH & RESCUE AI Ver3.0
-========================================== */
+========================================== -->
 
 <script> 
 (function () {
@@ -1434,34 +1431,35 @@ header {
         );
       }
 
-      accidents = raw.map(nor
-accidents = raw.map(function(item, index) {
+      
+      // API 응답 데이터를 표준 형식으로 변환
+      accidents = raw.map(function(item, index) {
 
-  return normalizeAccident(
-    item,
-    index + 1
-  );
+        return normalizeAccident(
+          item,
+          index + 1
+        );
 
-});
+      });
 
-// 데이터 저장
-window.RescueAccidents = accidents;
+      // 전체 사고 데이터를 전역 저장
+      window.RescueAccidents = accidents;
 
-// Gemini에서 사용할 데이터 확인
-console.log(
-  "PART 3 사고 데이터 저장 완료:",
-  window.RescueAccidents.length,
-  window.RescueAccidents
-);
+      // 지도 마커 갱신
+      if (window.RescueMap) {
+        window.RescueMap.renderAccidents(accidents);
+      }
 
-// 지도 갱신
-if (window.RescueMap) {
-  window.RescueMap.renderAccidents(accidents);
-}
+      // 사고 통계 갱신
+      updateStatistics(accidents);
 
-updateStatistics(accidents);
+      // Gemini 공유 데이터 확인
+      console.log(
+        "PART 3 사고 데이터 저장 완료:",
+        window.RescueAccidents.length,
+        window.RescueAccidents
+      );
 
- malizeAccident);
 
       // 지도 및 AI 공유 데이터
       window.RescueAccidents = accidents;
@@ -1573,8 +1571,7 @@ updateStatistics(accidents);
   connect();
 
 })();
-
-
+</script>
 
 <!-- ==========================================
  SEARCH & RESCUE AI Ver3.0
