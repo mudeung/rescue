@@ -1162,14 +1162,7 @@ header {
 
   }
 
-
-  // ========================================
   // 현재 GPS 위치 확인
-  // ========================================
-
-  let userLocationMarker = null;
-  let userAccuracyCircle = null;
-
   function locateUser() {
 
     if (!navigator.geolocation) {
@@ -1179,54 +1172,27 @@ header {
 
     navigator.geolocation.getCurrentPosition(
 
-      function(position) {
+      function (position) {
 
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
-        const accuracy = position.coords.accuracy;
 
-        map.flyTo([lat, lng], 18, {
-          animate: true,
-          duration: 1.5
-        });
+        map.flyTo([lat, lng], 15);
 
-        // 기존 GPS 표시 제거
-        if (userLocationMarker) {
-          map.removeLayer(userLocationMarker);
-        }
-
-        if (userAccuracyCircle) {
-          map.removeLayer(userAccuracyCircle);
-        }
-
-        // 위치 정확도 원
-        userAccuracyCircle = L.circle([lat, lng], {
-          radius: accuracy,
-          color: "#008cff",
-          weight: 2,
-          fillColor: "#008cff",
-          fillOpacity: 0.12
-        }).addTo(map);
-
-        // 현재 위치 마커
-        userLocationMarker = L.circleMarker([lat, lng], {
+        L.circleMarker([lat, lng], {
           radius: 9,
           color: "#ffffff",
           weight: 3,
           fillColor: "#008cff",
           fillOpacity: 1
-        }).addTo(map);
-
-        userLocationMarker.bindPopup(
-          "📍 현재 내 위치<br>" +
-          "위도: " + lat.toFixed(7) + "<br>" +
-          "경도: " + lng.toFixed(7) + "<br>" +
-          "위치 정확도: ±" + accuracy.toFixed(1) + "m"
-        ).openPopup();
+        })
+        .addTo(map)
+        .bindPopup("📍 현재 내 위치")
+        .openPopup();
 
       },
 
-      function(error) {
+      function (error) {
 
         const messages = {
           1: "위치 권한이 거부되었습니다.",
@@ -1243,100 +1209,43 @@ header {
 
       {
         enableHighAccuracy: true,
-        timeout: 30000,
-        maximumAge: 0
+        timeout: 15000,
+        maximumAge: 10000
       }
 
     );
 
   }
 
- 
-// ========================================
-// 현재 GPS 위치 확인
-// ========================================
-
-let userLocationMarker = null;
-let userAccuracyCircle = null;
-
-function locateUser() {
-
-  if (!navigator.geolocation) {
-    alert("이 브라우저는 GPS 기능을 지원하지 않습니다.");
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-
-    function(position) {
-
-      const lat = position.coords.latitude;
-      const lng = position.coords.longitude;
-      const accuracy = position.coords.accuracy;
-
-      map.flyTo([lat, lng], 18, {
-        animate: true,
-        duration: 1.5
-      });
-
-      // 기존 GPS 표시 제거
-      if (userLocationMarker) {
-        map.removeLayer(userLocationMarker);
-      }
-
-      if (userAccuracyCircle) {
-        map.removeLayer(userAccuracyCircle);
-      }
-
-      // 정확도 원
-      userAccuracyCircle = L.circle([lat, lng], {
-        radius: accuracy,
-        color: "#008cff",
-        weight: 2,
-        fillColor: "#008cff",
-        fillOpacity: 0.12
-      }).addTo(map);
-
-      // 현재 위치 마커
-      userLocationMarker = L.circleMarker([lat, lng], {
-        radius: 9,
-        color: "#ffffff",
-        weight: 3,
-        fillColor: "#008cff",
-        fillOpacity: 1
-      }).addTo(map);
-
-      userLocationMarker.bindPopup(
-        "📍 현재 내 위치<br>" +
-        "위도: " + lat.toFixed(7) + "<br>" +
-        "경도: " + lng.toFixed(7) + "<br>" +
-        "위치 정확도: ±" + accuracy.toFixed(1) + "m"
-      ).openPopup();
-
-    },
-
   // 외부 PART에서 사용할 API
- window.RescueMap = {
-  map: map,
-  accidentLayer: accidentLayer,
-  renderAccidents: renderAccidents,
-  moveToAccident: moveToAccident,
-  locateUser: locateUser,
-  escapeHTML: escapeHTML
-};
+  window.RescueMap = {
 
-window.addEventListener("resize", function () {
-  map.invalidateSize();
-});
- 
-setTimeout(function () {
-  map.invalidateSize();
-}, 300);
+    map: map,
 
-console.log("SEARCH & RESCUE AI 지도 초기화 완료");
+    accidentLayer: accidentLayer,
+
+    renderAccidents: renderAccidents,
+
+    moveToAccident: moveToAccident,
+
+    locateUser: locateUser,
+
+    escapeHTML: escapeHTML
+
+  };
+
+  // 화면 크기 변경 대응
+  window.addEventListener("resize", function () {
+    map.invalidateSize();
+  });
+
+  setTimeout(function () {
+    map.invalidateSize();
+  }, 300);
+
+  console.log("SEARCH & RESCUE AI 지도 초기화 완료");
 
 })();
-
 </script>
 
 
@@ -1906,7 +1815,7 @@ import {
 
   authDomain: "search-rescue-ai.firebaseapp.com",
 
-  databaseURL: "https://search-rescue-ai-default-rtdb.asia-southeast1.firebasedatabase.app",
+  databaseURL: "여기에_PART3과_동일한_DATABASE_URL",
 
   projectId: "search-rescue-ai",
 
