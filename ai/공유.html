@@ -2649,54 +2649,63 @@ function focusMultipleAccidents(ids) {
 
 </script>
 
-
 <script type="module">
 
 /* =========================================
-   FIREBASE SDK IMPORT
+   FIREBASE SDK
 ========================================= */
 
 import {
- initializeApp
+  initializeApp
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 
 import {
- initializeAppCheck,
- ReCaptchaEnterpriseProvider
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app-check.js";
 
 import {
- getAI,
- getGenerativeModel,
- GoogleAIBackend
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-ai.js";
 
 
 /* =========================================
-   FIREBASE CONFIG
-   Firebase 프로젝트 생성 후 입력
+   FIREBASE PROJECT CONFIG
 ========================================= */
 
 const firebaseConfig = {
- apiKey: "기존 Firebase API KEY",
- authDomain: "search-rescue-ai.firebaseapp.com",
- projectId: "search-rescue-ai",
- storageBucket: "search-rescue-ai.firebasestorage.app",
- messagingSenderId: "740361957385",
- appId: "1:740361957385:web:aaa2dbee711bc8c3c488d8",
- measurementId: "G-5NQMKZZWEL"
+  apiKey: "AIzaSyBDyJzehF8WKnfj4x32bpfeRhwyYlYORJ8",
+  authDomain: "search-rescue-ai.firebaseapp.com",
+  projectId: "search-rescue-ai",
+  storageBucket: "search-rescue-ai.firebasestorage.app",
+  messagingSenderId: "740361957385",
+  appId: "1:740361957385:web:aaa2dbee711bc8c3c488d8",
+  measurementId: "G-5NQMKZZWEL"
 };
 
+
 /* =========================================
-   APP CHECK CONFIG
+   RECAPTCHA ENTERPRISE SITE KEY
+
+   Firebase Console / Google Cloud에서
+   실제 발급받은 사이트 키를 입력하세요.
 ========================================= */
 
 const RECAPTCHA_SITE_KEY =
- "YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY";
+  "YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY";
 
 
 /* =========================================
-   GEMINI STATE
+   GEMINI MODEL
+========================================= */
+
+const GEMINI_MODEL_NAME = "gemini-3.8-flash";
+
+
+/* =========================================
+   FIREBASE STATE
 ========================================= */
 
 let firebaseApp = null;
@@ -2705,21 +2714,21 @@ let geminiModel = null;
 let geminiChat = null;
 
 let geminiInitialized = false;
+let firebaseInitialized = false;
 
 
 /* =========================================
-   STATUS DISPLAY
+   STATUS
 ========================================= */
 
-function setGeminiStatus(message,color) {
+function setGeminiStatus(message, color) {
 
- const status =
-  document.getElementById("geminiStatus");
+  const status = document.getElementById("geminiStatus");
 
- if(!status) return;
+  if (!status) return;
 
- status.textContent = message;
- status.style.color = color || "#ffbf47";
+  status.textContent = message;
+  status.style.color = color || "#ffbf47";
 
 }
 
@@ -2730,184 +2739,195 @@ function setGeminiStatus(message,color) {
 
 async function initializeGemini() {
 
- try {
+  try {
 
-  if(
-   !firebaseConfig.apiKey ||
-   firebaseConfig.apiKey === "FIREBASE_API_KEY" ||
-   !firebaseConfig.projectId ||
-   firebaseConfig.projectId === "YOUR_PROJECT_ID" ||
-   !firebaseConfig.appId ||
-   firebaseConfig.appId === "YOUR_APP_ID"
-  ) {
-
-   setGeminiStatus(
-    "🟡 Firebase 설정 대기",
-    "#ffbf47"
-   );
-
-   console.log("Firebase 설정이 아직 완료되지 않았습니다.");
-
-   return false;
-
-  }
+    setGeminiStatus(
+      "🟡 Firebase 초기화 중...",
+      "#ffbf47"
+    );
 
 
-  /* Firebase 초기화 */
+    /* Firebase 프로젝트 초기화 */
 
-  firebaseApp = initializeApp(firebaseConfig);
+    firebaseApp = initializeApp(firebaseConfig);
 
-
-  /* App Check 설정 확인 */
-
-  if(
-   !RECAPTCHA_SITE_KEY ||
-   RECAPTCHA_SITE_KEY === "YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY"
-  ) {
-
-   setGeminiStatus(
-    "🟡 App Check 설정 대기",
-    "#ffbf47"
-   );
-
-   console.warn(
-    "reCAPTCHA Enterprise 사이트 키가 필요합니다."
-   );
-
-   return false;
-
-  }
+    firebaseInitialized = true;
 
 
-  /* App Check 초기화 */
+    /* App Check 설정 확인 */
 
-  initializeAppCheck(
-   firebaseApp,
-   {
-    provider:new ReCaptchaEnterpriseProvider(
-     RECAPTCHA_SITE_KEY
-    ),
-    isTokenAutoRefreshEnabled:true
-   }
-  );
+    if (
+      !RECAPTCHA_SITE_KEY ||
+      RECAPTCHA_SITE_KEY ===
+      "YOUR_RECAPTCHA_ENTERPRISE_SITE_KEY"
+    ) {
+
+      setGeminiStatus(
+        "🟡 reCAPTCHA Enterprise 설정 필요",
+        "#ffbf47"
+      );
+
+      console.warn(
+        "App Check 사이트 키가 설정되지 않았습니다."
+      );
+
+      return false;
+
+    }
 
 
-  /* Gemini Developer API 연결 */
+    /* =====================================
+       FIREBASE APP CHECK
+    ===================================== */
 
-  firebaseAI = getAI(
-   firebaseApp,
-   {
-    backend:new GoogleAIBackend()
-   }
-  );
+    initializeAppCheck(
+      firebaseApp,
+      {
+        provider: new ReCaptchaEnterpriseProvider(
+          RECAPTCHA_SITE_KEY
+        ),
+
+        isTokenAutoRefreshEnabled: true
+      }
+    );
 
 
-  /* Gemini 모델 */
+    setGeminiStatus(
+      "🟡 Gemini AI 연결 중...",
+      "#ffbf47"
+    );
 
-  geminiModel = getGenerativeModel(
-   firebaseAI,
-   {
-    model:"gemini-2.5-flash",
 
-    systemInstruction:`
+    /* =====================================
+       FIREBASE AI LOGIC
+    ===================================== */
+
+    firebaseAI = getAI(
+      firebaseApp,
+      {
+        backend: new GoogleAIBackend()
+      }
+    );
+
+
+    /* =====================================
+       GEMINI MODEL
+    ===================================== */
+
+    geminiModel = getGenerativeModel(
+      firebaseAI,
+      {
+        model: GEMINI_MODEL_NAME,
+
+        systemInstruction: `
 
 당신은 SEARCH & RESCUE AI 전문 구조대 비서입니다.
-
-당신은 단순한 검색 프로그램이 아닙니다.
-
-현재 웹사이트의 기능, 지도 상태,
-사고정보 데이터를 종합적으로 이해하고
-구조대원의 질문에 답변하는 AI 비서입니다.
-
-[웹사이트 이해]
 
 웹사이트 이름:
 SEARCH & RESCUE AI Ver2.0
 
-주요 기능:
+[주요 기능]
 
-1. Leaflet 기반 실시간 사고 지도
-2. 일반지도
-3. 지형지도
-4. 위성지도
-5. GPS 좌표 표시
-6. Google Apps Script 사고정보 API
-7. 사고 접수정보 조회
-8. 사고 상태 표시
-9. 현장도착 처리
-10. 구조완료 처리
-11. 사고 위치 카카오맵 연결
-12. 사고 위치 공유
-13. 60초 자동 새로고침
-14. 신규 사고 알림
-15. 10분 이상 미처리 알림
-16. 자연어 사고 검색
-17. 지도 범위별 사고 조회
-18. Gemini 대화형 사고 분석
+1. Leaflet 실시간 사고 지도
+2. 일반지도, 지형지도, 위성지도
+3. GPS 좌표 확인
+4. Google Apps Script 사고정보 API
+5. 사고정보 실시간 조회
+6. 사고 상태 관리
+7. 현장도착 처리
+8. 구조완료 처리
+9. 카카오맵 연결
+10. 사고 위치 공유
+11. 60초 자동 새로고침
+12. 신규 사고 알림
+13. 10분 이상 미처리 알림
+14. 자연어 사고 검색
+15. 지도 범위별 사고 분석
+16. Gemini AI 대화형 분석
 
-[상태 구분]
+[사고 상태]
 
 RECEIVED = 사고 접수
 ARRIVED = 구조대 현장도착
 DONE = 사고 처리 완료
 
-[답변 원칙]
+[분석 원칙]
 
-1. 반드시 전달된 실제 사고 데이터를 근거로 답변하세요.
+1. 제공된 실제 사고 데이터만 사용하세요.
 2. 존재하지 않는 사고를 만들어내지 마세요.
-3. 현재 지도에 표시된 사고와 전체 사고를 구분하세요.
-4. 사고별 접수시간과 경과시간을 분석하세요.
-5. 장시간 미처리 사고를 우선 확인 대상으로 제시하세요.
-6. 사고 위치와 GPS 좌표를 구분해서 설명하세요.
-7. 전송번호와 사고번호를 정확히 구분하세요.
-8. 데이터가 부족하면 부족하다고 설명하세요.
-9. 한국어로 명확하고 간결하게 답변하세요.
-10. 실제 구조활동의 지휘나 현장 판단을 대신하지 마세요.
-11. 의료적 진단을 단정하지 마세요.
+3. 전체 사고와 현재 지도 내 사고를 구분하세요.
+4. 사고번호와 전송번호를 혼동하지 마세요.
+5. 접수시간과 경과시간을 분석하세요.
+6. 장시간 미처리 사고를 우선 확인 대상으로 제시하세요.
+7. 사고 위치와 GPS 좌표를 구분하세요.
+8. 데이터가 부족하면 부족하다고 답변하세요.
+9. 한국어로 간결하고 명확하게 답변하세요.
+10. 의료적 진단을 단정하지 마세요.
+11. 실제 구조활동의 지휘를 대신하지 마세요.
 12. 연락처 등 개인정보를 불필요하게 노출하지 마세요.
 
-[중요]
+[안전 및 상태 변경]
 
-사고정보의 상태 변경이나 구조완료 처리는
-AI가 임의로 수행하지 않습니다.
+AI는 사고 상태를 직접 변경할 수 없습니다.
 
-구조대원이 기존 웹사이트의 상태 변경 기능을
-직접 사용하도록 안내하세요.
+현장도착 및 구조완료 처리는
+반드시 기존 웹사이트의 상태 변경 버튼을
+구조대원이 직접 사용하도록 안내하세요.
+
+사고 데이터에 근거하지 않은 위험도 판단은
+절대 단정하지 마세요.
 
 `
-   }
-  );
+      }
+    );
 
 
-  /* 대화 세션 */
+    /* =====================================
+       CHAT SESSION
+    ===================================== */
 
-  geminiChat = geminiModel.startChat();
+    geminiChat = geminiModel.startChat();
 
-  geminiInitialized = true;
+    geminiInitialized = true;
 
 
-  setGeminiStatus(
-   "🟢 Gemini 연결 완료",
-   "#00ff9d"
-  );
+    setGeminiStatus(
+      "🟢 Firebase + Gemini 연결 준비 완료",
+      "#00ff9d"
+    );
 
-  console.log("Firebase Gemini 연결 성공");
+    console.log(
+      "Firebase 초기화 완료:",
+      firebaseConfig.projectId
+    );
 
-  return true;
+    console.log(
+      "Gemini 모델:",
+      GEMINI_MODEL_NAME
+    );
 
- }
- catch(error) {
+    return true;
 
-  console.error("Firebase 초기화 오류:",error);
+  }
 
-  setGeminiStatus(
-   "🔴 Gemini 연결 오류",
-   "#ff4444"
-  );
+  catch (error) {
 
-  return false;
+    console.error(
+      "Firebase 초기화 오류:",
+      error
+    );
 
- }
+    geminiInitialized = false;
+    geminiChat = null;
+
+    setGeminiStatus(
+      "🔴 Firebase 연결 오류",
+      "#ff4444"
+    );
+
+    return false;
+
+  }
 
 }
 
@@ -2918,151 +2938,153 @@ AI가 임의로 수행하지 않습니다.
 
 window.getRescueContext = function() {
 
- const bounds = map.getBounds();
-
- const center = map.getCenter();
-
- const accidents = currentAccidentData.map(
-  function(item,index) {
-
-   const lat = Number(getField(item,[
-    "lat","latitude","위도"
-   ]));
-
-   const lng = Number(getField(item,[
-    "lng","longitude","경도"
-   ]));
-
-   const status = normalizeStatus(
-    getField(item,[
-     "status","state","상태","처리상태"
-    ])
-   );
-
-   const startTime = getStartTime(item);
-
-   return {
-
-    사고번호:getAccidentId(item,index),
-
-    전송번호:getTransmissionNumber(item),
-
-    상태:status,
-
-    신고유형:getField(item,[
-     "type","accidentType","신고유형","유형"
-    ]),
-
-    사고상황:getField(item,[
-     "symptom","condition","description","상황","내용"
-    ]),
-
-    주소:getField(item,[
-     "address","주소","location","장소"
-    ]),
-
-    접수시간:startTime,
-
-    경과시간:getElapsedTime(startTime,null),
-
-    위도:Number.isFinite(lat) ? lat : null,
-
-    경도:Number.isFinite(lng) ? lng : null,
-
-    현재지도표시:
-     Number.isFinite(lat) &&
-     Number.isFinite(lng) &&
-     bounds.contains([lat,lng])
-
-   };
-
+  if (
+    typeof currentAccidentData === "undefined" ||
+    !Array.isArray(currentAccidentData)
+  ) {
+    return JSON.stringify({
+      error: "사고 데이터가 아직 준비되지 않았습니다."
+    });
   }
- );
 
 
- const visibleAccidents = accidents.filter(
-  item => item.현재지도표시
- );
+  const bounds = map.getBounds();
+  const center = map.getCenter();
 
 
- return JSON.stringify({
+  const accidents = currentAccidentData.map(
+    function(item, index) {
 
-  website:"SEARCH & RESCUE AI Ver2.0",
+      const lat = Number(getField(item, [
+        "lat", "latitude", "위도"
+      ]));
 
-  websiteDescription:
-   "무등산 산악사고 구조대 상황관리 및 지도 분석 시스템",
+      const lng = Number(getField(item, [
+        "lng", "longitude", "경도"
+      ]));
 
-  features:[
-   "Leaflet 사고 지도",
-   "일반지도",
-   "지형지도",
-   "위성지도",
-   "GPS 좌표 표시",
-   "실시간 사고정보",
-   "사고 상태 변경",
-   "카카오맵 연결",
-   "위치 공유",
-   "신규 사고 알림",
-   "10분 이상 미처리 알림",
-   "60초 자동 새로고침",
-   "자연어 사고 검색",
-   "Gemini AI 분석"
-  ],
+      const status = normalizeStatus(
+        getField(item, [
+          "status", "state", "상태", "처리상태"
+        ])
+      );
 
-  map:{
+      const startTime = getStartTime(item);
 
-   center:{
-    lat:center.lat,
-    lng:center.lng
-   },
+      return {
 
-   zoom:map.getZoom(),
+        사고번호: getAccidentId(item, index),
 
-   visibleBounds:{
-    north:bounds.getNorth(),
-    south:bounds.getSouth(),
-    east:bounds.getEast(),
-    west:bounds.getWest()
-   }
+        전송번호: getTransmissionNumber(item),
 
-  },
+        상태: status,
 
-  accidentSummary:{
+        신고유형: getField(item, [
+          "type", "accidentType", "신고유형", "유형"
+        ]),
 
-   total:accidents.length,
+        사고상황: getField(item, [
+          "symptom",
+          "condition",
+          "description",
+          "상황",
+          "내용"
+        ]),
 
-   visible:visibleAccidents.length,
+        주소: getField(item, [
+          "address", "주소", "location", "장소"
+        ]),
 
-   received:accidents.filter(
-    x => x.상태 === "RECEIVED"
-   ).length,
+        접수시간: startTime,
 
-   arrived:accidents.filter(
-    x => x.상태 === "ARRIVED"
-   ).length,
+        경과시간: getElapsedTime(startTime, null),
 
-   completed:accidents.filter(
-    x => x.상태 === "DONE"
-   ).length
+        위도: Number.isFinite(lat) ? lat : null,
 
-  },
+        경도: Number.isFinite(lng) ? lng : null,
 
-  visibleAccidents:visibleAccidents,
+        현재지도표시:
+          Number.isFinite(lat) &&
+          Number.isFinite(lng) &&
+          bounds.contains([lat, lng])
 
-  allAccidents:accidents
+      };
 
- },null,2);
+    }
+  );
+
+
+  const visibleAccidents = accidents.filter(
+    item => item.현재지도표시
+  );
+
+
+  return JSON.stringify({
+
+    website: "SEARCH & RESCUE AI Ver2.0",
+
+    websiteDescription:
+      "무등산 산악사고 구조대 상황관리 시스템",
+
+    map: {
+
+      center: {
+        lat: center.lat,
+        lng: center.lng
+      },
+
+      zoom: map.getZoom(),
+
+      visibleBounds: {
+        north: bounds.getNorth(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        west: bounds.getWest()
+      }
+
+    },
+
+    accidentSummary: {
+
+      total: accidents.length,
+
+      visible: visibleAccidents.length,
+
+      received: accidents.filter(
+        x => x.상태 === "RECEIVED"
+      ).length,
+
+      arrived: accidents.filter(
+        x => x.상태 === "ARRIVED"
+      ).length,
+
+      completed: accidents.filter(
+        x => x.상태 === "DONE"
+      ).length
+
+    },
+
+    visibleAccidents: visibleAccidents,
+
+    allAccidents: accidents
+
+  }, null, 2);
 
 };
 
 
 /* =========================================
-   GEMINI READY
+   GEMINI READY CHECK
 ========================================= */
 
 window.geminiReady = function() {
 
- return geminiInitialized && !!geminiChat;
+  return (
+    firebaseInitialized &&
+    geminiInitialized &&
+    !!geminiModel &&
+    !!geminiChat
+  );
 
 };
 
@@ -3073,21 +3095,23 @@ window.geminiReady = function() {
 
 window.askGemini = async function(question) {
 
- if(!window.geminiReady()) {
+  if (!window.geminiReady()) {
 
-  throw new Error(
-   "Gemini가 아직 연결되지 않았습니다."
-  );
+    throw new Error(
+      "Gemini AI가 아직 초기화되지 않았습니다."
+    );
 
- }
-
-
- const context = window.getRescueContext();
+  }
 
 
- const prompt = `
+  const context = window.getRescueContext();
 
-[SEARCH & RESCUE AI 실시간 웹사이트 상황]
+
+  const prompt = `
+
+[SEARCH & RESCUE AI 실시간 상황정보]
+
+아래 JSON은 실제 웹사이트에서 전달된 사고정보입니다.
 
 ${context}
 
@@ -3099,28 +3123,34 @@ ${question}
 
 [분석 지침]
 
-1. 전체 사고와 현재 지도에 보이는 사고를 구분하세요.
+1. 전체 사고와 현재 지도 내 사고를 구분하세요.
 
-2. 사고 건수는 제공된 실제 데이터 기준으로 계산하세요.
+2. 사고 건수는 실제 데이터 기준으로 계산하세요.
 
-3. 미처리 사고의 경과시간을 분석하세요.
+3. 접수, 현장도착, 완료 상태를 구분하세요.
 
-4. 사고 유형과 위치를 함께 고려하세요.
+4. 미처리 사고의 경과시간을 분석하세요.
 
-5. 근거가 없는 위험도 판단은 피하세요.
+5. 오래된 미처리 사고를 우선 확인 대상으로 제시하세요.
 
-6. 데이터에 없는 내용을 추측하지 마세요.
+6. 사고 유형과 위치를 함께 설명하세요.
 
-7. 필요한 경우 사고번호와 전송번호를 함께 제시하세요.
+7. 사고번호와 전송번호를 정확하게 표시하세요.
 
-8. 구조대원이 바로 이해할 수 있도록 한국어로 답변하세요.
+8. GPS 좌표가 없으면 없다고 설명하세요.
+
+9. 데이터에 없는 내용은 추측하지 마세요.
+
+10. 한국어로 답변하세요.
+
+11. 실제 구조대의 현장 판단과 지휘를 대신하지 마세요.
 
 `;
 
 
- const response = await geminiChat.sendMessage(prompt);
+  const response = await geminiChat.sendMessage(prompt);
 
- return response.response.text();
+  return response.response.text();
 
 };
 
@@ -3131,81 +3161,107 @@ ${question}
 
 window.askRescueAssistant = async function() {
 
- const input =
-  document.getElementById("aiQuestion");
+  const input = document.getElementById("aiQuestion");
 
- const result =
-  document.getElementById("aiResult");
+  const result = document.getElementById("aiResult");
 
- if(!input || !result) return;
-
- const question = input.value.trim();
-
- if(!question) {
-
-  result.textContent = "질문을 입력해주세요.";
-
-  return;
-
- }
+  if (!input || !result) return;
 
 
- result.innerHTML =
-  '<div class="ai-loading">🧠 구조대 AI 분석 중...</div>';
+  const question = input.value.trim();
 
 
- /* Firebase 연결 시 Gemini 사용 */
+  if (!question) {
 
- if(window.geminiReady()) {
+    result.textContent = "질문을 입력해주세요.";
 
-  try {
-
-   const answer = await window.askGemini(question);
-
-   result.replaceChildren();
-
-   const title = document.createElement("div");
-
-   title.className = "ai-result-title";
-
-   title.textContent = "🧠 Gemini AI 분석 결과";
-
-
-   const content = document.createElement("div");
-
-   content.style.whiteSpace = "pre-wrap";
-
-   content.textContent = answer;
-
-
-   result.append(title,content);
-
-   return;
-
-  }
-  catch(error) {
-
-   console.error("Gemini 질문 오류:",error);
-
-   result.replaceChildren();
-
-   const warning = document.createElement("div");
-
-   warning.textContent =
-    "⚠ Gemini 응답에 실패했습니다. 기존 로컬 검색으로 전환합니다.";
-
-   result.appendChild(warning);
-
-   await new Promise(resolve => setTimeout(resolve,700));
+    return;
 
   }
 
- }
+
+  result.replaceChildren();
 
 
- /* Firebase 미연결 또는 오류 시 기존 로컬 AI */
+  const loading = document.createElement("div");
 
- askLocalAI();
+  loading.className = "ai-loading";
+
+  loading.textContent =
+    "🧠 구조대 AI가 사고정보를 분석하고 있습니다...";
+
+  result.appendChild(loading);
+
+
+  /* =====================================
+     GEMINI CONNECTION
+  ===================================== */
+
+  if (window.geminiReady()) {
+
+    try {
+
+      const answer = await window.askGemini(question);
+
+
+      result.replaceChildren();
+
+
+      const title = document.createElement("div");
+
+      title.className = "ai-result-title";
+
+      title.textContent = "🧠 Gemini AI 분석 결과";
+
+
+      const content = document.createElement("div");
+
+      content.style.whiteSpace = "pre-wrap";
+
+      content.textContent = answer;
+
+
+      result.append(title, content);
+
+      return;
+
+    }
+
+    catch (error) {
+
+      console.error(
+        "Gemini 응답 오류:",
+        error
+      );
+
+
+      result.replaceChildren();
+
+
+      const warning = document.createElement("div");
+
+      warning.textContent =
+        "⚠ Gemini 응답 오류. 로컬 사고 검색으로 전환합니다.\n" +
+        error.message;
+
+
+      result.appendChild(warning);
+
+
+      await new Promise(
+        resolve => setTimeout(resolve, 700)
+      );
+
+    }
+
+  }
+
+
+  /* =====================================
+     LOCAL AI FALLBACK
+  ===================================== */
+
+  askLocalAI();
 
 };
 
@@ -3216,87 +3272,6 @@ window.askRescueAssistant = async function() {
 
 initializeGemini();
 
-
-</script>
-
-
-<script>
-
-/* =========================================
-   INITIALIZE SEARCH & RESCUE AI
-========================================= */
-
-window.addEventListener("load",function() {
-
- console.log("SEARCH & RESCUE AI Ver2.0 시작");
-
- /* 사고정보 최초 조회 및 자동 갱신 */
-
- startAccidentAutoRefresh();
-
- /* 지도 크기 조정 */
-
- setTimeout(function() {
-
-  map.invalidateSize();
-
- },1000);
-
-});
-
-
-/* =========================================
-   GEMINI BUTTON CHECK
-========================================= */
-
-document.getElementById("aiSearchButton")
- .addEventListener("contextmenu",function(e) {
-
-  e.preventDefault();
-
- });
-
-
-/* =========================================
-   MAP AI CONTEXT CHECK
-========================================= */
-
-map.on("moveend",function() {
-
- console.log(
-  "현재 지도 위치:",
-  map.getCenter()
- );
-
- console.log(
-  "현재 지도 확대:",
-  map.getZoom()
- );
-
-});
-
-
-/* =========================================
-   DEBUG
-========================================= */
-
-window.checkRescueAI = function() {
-
- console.log("사고 데이터:",currentAccidentData);
-
- console.log("사고 마커:",accidentMarkers);
-
- console.log(
-  "Gemini 연결:",
-  window.geminiReady()
- );
-
- console.log(
-  "지도 분석 데이터:",
-  window.getRescueContext()
- );
-
-};
 
 </script>
 
