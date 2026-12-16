@@ -1719,8 +1719,6 @@ import {
   GoogleAIBackend
 } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
 
-
-
 (function () {
 "use strict";
 
@@ -1773,76 +1771,81 @@ function showResult(message) {
   }
 }
 
-// ========================================
-// GEMINI INITIALIZATION
-// ========================================
 
+// ========================================
+// GEMINI INITIALIZATION - FIXED
+// ========================================
 
 async function initializeGemini() {
 
   try {
 
-    setStatus(
-      "🟡 Firebase 초기화 중...",
-      "#ffbf47"
-    );
+    if (
+      !firebaseConfig.apiKey ||
+      firebaseConfig.apiKey.includes("기존") ||
+      !firebaseConfig.projectId
+    ) {
+      throw new Error("Firebase API Key 설정을 확인하세요.");
+    }
 
+    // Firebase 앱 가져오기
     const existingApps = getApps();
 
     const firebaseApp = existingApps.length
       ? existingApps[0]
       : initializeApp(firebaseConfig);
 
-    // App Check 중복 초기화 방지
-    let appCheck;
+    // 기존 Firebase 앱 설정 확인
+    if (
+      firebaseApp.options.projectId !==
+      firebaseConfig.projectId
+    ) {
+      throw new Error("Firebase 프로젝트가 일치하지 않습니다.");
+    }
 
+    // App Check 초기화
     try {
 
-      appCheck = initializeAppCheck(firebaseApp, {
+      initializeAppCheck(firebaseApp, {
         provider: new ReCaptchaEnterpriseProvider(
           "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ"
         ),
         isTokenAutoRefreshEnabled: true
       });
 
-    } catch (error) {
+    } catch (appCheckError) {
 
+      // 이미 초기화된 경우 중복 초기화 방지
       if (
-        error.code === "app-check/already-initialized"
+        !String(appCheckError.message).includes(
+          "already initialized"
+        )
       ) {
-        console.warn("App Check가 이미 초기화되었습니다.");
-      } else {
-        throw error;
+        throw appCheckError;
       }
 
     }
 
-    setStatus(
-      "🟡 Gemini 연결 중...",
-      "#ffbf47"
-    );
-
-    // Gemini 초기화
-    const ai = getAI(firebaseApp, {
-      backend: new GoogleAIBackend()
-    });
-
+     // Gemini 모델 생성
     model = getGenerativeModel(ai, {
+
       model: "gemini-2.5-flash",
+
       generationConfig: {
         temperature: 0.2,
         maxOutputTokens: 2048
       }
+
     });
 
-    // 실제 연결 테스트
-    const testResponse = await model.generateContent(
+    // 연결 테스트
+    const response = await model.generateContent(
       "한국어로 연결 테스트라고 짧게 답변하세요."
     );
 
-    const testText = testResponse.response.text();
+    const answer = response.response.text();
 
-    if (!testText) {
+    if (!answer || !answer.trim()) {
       throw new Error("Gemini 응답이 비어 있습니다.");
     }
 
@@ -1853,8 +1856,7 @@ async function initializeGemini() {
       "#00ff9d"
     );
 
-    console.log("Firebase 초기화 완료");
-    console.log("App Check 초기화 완료");
+    console.log("Firebase App Check 확인 완료");
     console.log("Gemini AI 연결 성공");
 
     return true;
@@ -1874,7 +1876,9 @@ async function initializeGemini() {
     return false;
 
   }
+
 }
+
 
 
 // ========================================
