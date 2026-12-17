@@ -17,264 +17,197 @@
 
 <style>
 
-/* =================================
-   GLOBAL
-================================= */
+/* =========================================
+   SEARCH & RESCUE AI Ver4.0
+   RESPONSIVE COMMAND CENTER
+========================================= */
+
+:root {
+  --bg: #050b18;
+  --panel: #071629;
+  --panel2: #0a2035;
+  --line: #16435a;
+  --green: #00ff9d;
+  --cyan: #00cfff;
+  --red: #ff3b4e;
+  --orange: #ff9f43;
+  --text: #e1fff3;
+  --muted: #82aa9c;
+}
 
 * {
   box-sizing: border-box;
 }
 
 html, body {
-  margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
-}
-
-body {
-  background: #050b18;
-  color: #00ff9d;
-  font-family: monospace;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
 }
 
-/* =================================
-   HEADER
-================================= */
-
-header {
-  height: 52px;
-  background: #071a2f;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 18px;
-  border-bottom: 1px solid #123c55;
-  position: relative;
-  z-index: 2000;
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, "Malgun Gothic", sans-serif;
 }
 
-/* =================================
-   MAP
-================================= */
+/* HEADER */
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 3000;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 22px;
+
+  background: rgba(5, 16, 31, .97);
+  border-bottom: 1px solid var(--line);
+
+  box-shadow: 0 3px 20px rgba(0,0,0,.4);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--green);
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live-indicator {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.live-indicator::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+
+/* MAP */
 
 #map {
-  position: absolute;
-  top: 52px;
+  position: fixed;
+  top: 62px;
   left: 0;
   right: 0;
   bottom: 0;
   width: 100%;
-  height: calc(100% - 52px);
+  height: calc(100% - 62px);
   z-index: 1;
+  background: #091726;
 }
 
-/* =================================
-   GPS COORDINATES
-================================= */
-
-.mouse-coords {
-  background: rgba(0,0,0,.9);
-  color: #00ff9d;
-  border: 1px solid #00ff9d;
-  border-radius: 5px;
-  padding: 7px 10px;
-  font-size: 12px;
-  box-shadow: 0 0 8px #00ff9d;
-}
-
-/* =================================
-   ACCIDENT POPUP
-================================= */
-
-.leaflet-popup-content-wrapper {
-  background: #fff !important;
-  color: #111 !important;
-  border-radius: 9px;
-}
-
-.leaflet-popup-content {
-  color: #111 !important;
-  font-family: Arial, "Malgun Gothic", sans-serif !important;
-  font-size: 14px;
-  line-height: 1.55;
-  margin: 13px !important;
-}
-
-.leaflet-popup-tip {
-  background: #fff !important;
-}
-
-.accident-popup {
-  min-width: 250px;
-  color: #111;
-  background: #fff;
-}
-
-.accident-popup * {
-  color: #111;
-}
-
-.popup-title {
-  font-size: 17px;
-  font-weight: bold;
-  color: #b00000 !important;
-  margin-bottom: 8px;
-}
-
-.popup-status {
-  display: inline-block;
-  padding: 4px 9px;
-  border-radius: 5px;
-  color: #fff !important;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.popup-received {
-  background: #d50000;
-}
-
-.popup-arrived {
-  background: #ef6c00;
-}
-
-.popup-done {
-  background: #666;
-}
-
-.popup-row {
-  margin-top: 5px;
-  overflow-wrap: anywhere;
-}
-
-.popup-label {
-  font-weight: bold;
-  color: #333 !important;
-}
-
-.popup-value {
-  color: #111 !important;
-}
-
-.transmission-number {
-  display: inline-block;
-  color: #0057b8 !important;
-  font-weight: bold;
-  background: #eef6ff;
-  border-radius: 4px;
-  padding: 2px 5px;
-}
-
-.popup-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.popup-button {
-  display: block;
-  width: 100%;
-  padding: 9px 5px;
-  border: none;
-  border-radius: 5px;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: bold;
-  color: #fff !important;
-}
-
-.call-button { background: #700000; }
-.map-button { background: #1769aa; }
-.share-button { background: #555; }
-.arrive-button { background: #ef6c00; }
-.complete-button { background: #2e7d32; }
-
-.popup-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.status-message {
-  margin-top: 9px;
-  padding: 8px;
-  background: #eee;
-  border-radius: 4px;
-  color: #333 !important;
-  font-size: 12px;
-}
-
-/* =================================
-   RESCUE COMMAND CENTER
-================================= */
+/* COMMAND PANEL */
 
 #rescueControlPanel {
-  position: absolute;
-  top: 65px;
-  left: 12px;
-  width: 245px;
-  max-height: calc(100vh - 85px);
+  position: fixed;
+  top: 82px;
+  left: 18px;
+
+  width: 330px;
+  max-height: calc(100dvh - 102px);
+
   overflow-y: auto;
   overflow-x: hidden;
 
-  z-index: 1800;
+  z-index: 2500;
 
-  background: rgba(3,12,25,.97);
-  border: 1px solid #00ff9d;
-  border-radius: 10px;
+  background: rgba(4, 15, 29, .96);
+  border: 1px solid rgba(0,255,157,.6);
+  border-radius: 13px;
 
-  color: #00ff9d;
-  font-family: monospace;
+  box-shadow:
+    0 0 25px rgba(0,255,157,.12),
+    0 12px 35px rgba(0,0,0,.4);
 
-  box-shadow: 0 0 15px rgba(0,255,157,.25);
+  backdrop-filter: blur(15px);
 }
 
-/* 패널 헤더 */
+#rescueControlPanel::-webkit-scrollbar {
+  width: 5px;
+}
+
+#rescueControlPanel::-webkit-scrollbar-thumb {
+  background: #167e66;
+  border-radius: 10px;
+}
+
+/* PANEL HEADER */
 
 .control-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px;
+
+  padding: 19px;
+
   background: #071a2f;
-  border-bottom: 1px solid #14506a;
-  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+
+  font-size: 15px;
   font-weight: bold;
+  color: var(--green);
 }
 
 .control-subtitle {
-  margin-top: 5px;
+  margin-top: 7px;
   font-size: 10px;
-  color: #6abf9d;
-  font-weight: normal;
+  color: var(--muted);
+  letter-spacing: 1px;
 }
 
 .control-live {
-  color: #00ff9d;
+  color: var(--green);
   font-size: 11px;
 }
 
-/* 패널 섹션 */
+/* SECTIONS */
 
 .control-section {
-  padding: 11px;
-  border-bottom: 1px solid #173c4c;
+  padding: 16px;
+  border-bottom: 1px solid rgba(22,67,90,.65);
 }
 
 .control-title {
+  margin-bottom: 13px;
   font-size: 13px;
   font-weight: bold;
-  margin-bottom: 9px;
+  color: var(--cyan);
 }
 
-/* =================================
-   ACCIDENT STATISTICS
-================================= */
+/* STATISTICS */
 
 #statisticsPanel {
   position: static;
@@ -286,151 +219,131 @@ header {
   box-shadow: none;
 }
 
-.statistics-title {
-  display: none;
-}
-
 .stat-row {
   display: flex;
   justify-content: space-between;
-  padding: 6px 2px;
+  align-items: center;
+
+  padding: 11px 10px;
+  margin-bottom: 7px;
+
+  background: #0a2035;
+  border: 1px solid #15384c;
+  border-radius: 7px;
+
   font-size: 12px;
-  border-bottom: 1px solid #173c4c;
+  color: var(--text);
 }
 
 .stat-value {
-  font-weight: bold;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--green);
 }
 
-/* =================================
-   GPS BUTTON
-================================= */
+/* BUTTONS */
 
-#gpsButton {
-  position: static;
-  display: block;
-  width: 100%;
-  padding: 10px;
-
-  background: #071a2f;
-  color: #00ff9d;
-
-  border: 1px solid #00ff9d;
-  border-radius: 6px;
-
-  font-family: monospace;
-  font-size: 12px;
-  font-weight: bold;
-
-  cursor: pointer;
-  box-shadow: 0 0 8px rgba(0,255,157,.2);
+#rescueControlPanel button {
+  font-family: inherit;
+  transition: .2s ease;
 }
 
-#gpsButton:hover {
-  background: #0b3048;
-}
-
-/* =================================
-   ACCIDENT COUNT
-================================= */
-
-#accidentCount {
-  position: static;
-  width: 100%;
-  padding: 8px;
-
-  background: rgba(0,0,0,.5);
-  color: #00ff9d;
-
-  border: 1px solid #00ff9d;
-  border-radius: 6px;
-
-  font-size: 11px;
-  font-weight: bold;
-
-  line-height: 1.6;
-  white-space: normal;
-  text-align: center;
-
-  box-shadow: none;
-  pointer-events: none;
-}
-
-/* =================================
-   GEMINI AI BUTTON
-================================= */
-
+#gpsButton,
 #aiSearchButton {
   position: static;
   display: block;
   width: 100%;
-  padding: 11px 8px;
 
-  background: #071a2f;
-  color: #00ff9d;
+  padding: 13px;
 
-  border: 1px solid #00ff9d;
-  border-radius: 6px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
 
-  font-family: monospace;
+  background: #0a2938;
+  color: var(--green);
+
   font-size: 12px;
   font-weight: bold;
 
   cursor: pointer;
 }
 
+#gpsButton:hover,
 #aiSearchButton:hover {
-  background: #0b3048;
+  background: #104b45;
+  box-shadow: 0 0 15px rgba(0,255,157,.2);
 }
 
-/* =================================
-   GEMINI AI PANEL
-================================= */
+/* ACCIDENT SUMMARY */
+
+#accidentCount {
+  position: static;
+  width: 100%;
+  padding: 13px;
+
+  background: #0a2035;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.8;
+  text-align: center;
+
+  white-space: normal;
+}
+
+/* GEMINI PANEL */
 
 #aiSearchPanel {
   display: none;
-  position: static;
 
-  width: 100%;
-  max-width: none;
-  max-height: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
 
-  margin-top: 10px;
+  transform: translate(-50%, -50%);
 
-  background: rgba(3,12,25,.98);
-  border: 1px solid #14506a;
-  border-radius: 7px;
+  width: 600px;
+  max-width: calc(100vw - 30px);
+  max-height: 85dvh;
 
-  color: #00ff9d;
-  font-family: monospace;
+  z-index: 5000;
 
-  box-shadow: none;
+  margin: 0;
+
+  background: rgba(4,15,29,.99);
+  border: 1px solid var(--green);
+  border-radius: 13px;
+
+  box-shadow: 0 0 35px rgba(0,255,157,.2);
+
   overflow: hidden;
 }
 
 .ai-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
 
-  padding: 10px;
+  padding: 17px;
 
   background: #071a2f;
-  border-bottom: 1px solid #14506a;
-
-  font-weight: bold;
+  border-bottom: 1px solid var(--line);
 }
 
 .ai-header-title {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+
+  font-weight: bold;
+  color: var(--green);
 }
 
 .ai-header-sub {
-  color: #6abf9d;
   font-size: 10px;
-  font-weight: normal;
+  color: var(--muted);
 }
 
 #firebaseStatus,
@@ -439,54 +352,53 @@ header {
 }
 
 .ai-header button {
+  background: transparent;
   border: none;
-  background: none;
-  color: #00ff9d;
-  font-size: 20px;
+  color: var(--green);
+  font-size: 22px;
   cursor: pointer;
 }
 
 .ai-body {
-  padding: 10px;
+  max-height: calc(85dvh - 65px);
+  padding: 17px;
   overflow-y: auto;
-  max-height: 350px;
 }
 
 .ai-description {
-  color: #9fffd5;
-  font-size: 11px;
-  line-height: 1.6;
-  margin-bottom: 10px;
+  color: #a9e8d0;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-bottom: 15px;
 }
 
 .ai-input-row {
   display: flex;
-  gap: 5px;
+  gap: 8px;
 }
 
 #aiQuestion {
   flex: 1;
   min-width: 0;
+  padding: 13px;
 
   background: #020913;
-  color: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
 
-  border: 1px solid #00ff9d;
-  border-radius: 6px;
-
-  padding: 9px;
-  font-family: monospace;
-  font-size: 11px;
-  outline: none;
+  color: white;
+  font-size: 13px;
 }
 
 #aiAskButton {
-  background: #00a86b;
-  color: #fff;
+  padding: 0 20px;
+
   border: none;
-  border-radius: 6px;
-  padding: 0 10px;
-  font-size: 11px;
+  border-radius: 7px;
+
+  background: #00a86b;
+  color: white;
+
   font-weight: bold;
   cursor: pointer;
 }
@@ -494,537 +406,296 @@ header {
 .ai-examples {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 9px;
+  gap: 7px;
+  margin-top: 13px;
 }
 
 .ai-examples button {
-  background: #10283a;
-  color: #8fffd2;
-  border: 1px solid #246078;
-  border-radius: 5px;
-  padding: 6px 7px;
-  font-size: 10px;
+  padding: 9px 11px;
+
+  background: #102b40;
+  color: #a5ffdc;
+
+  border: 1px solid #24536b;
+  border-radius: 6px;
+
+  font-size: 11px;
   cursor: pointer;
 }
 
 .ai-result {
-  margin-top: 12px;
-  min-height: 90px;
+  margin-top: 15px;
+  min-height: 110px;
   max-height: 300px;
   overflow-y: auto;
 
+  padding: 15px;
+
   background: #020913;
-  border: 1px solid #123c55;
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 
-  padding: 10px;
-  color: #d7fff0;
-
+  color: var(--text);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.8;
 
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .ai-help {
-  margin-top: 10px;
-  padding: 8px;
+  margin-top: 12px;
+  padding: 12px;
+
   background: #071a2f;
-  border-radius: 5px;
-  color: #7fbfa7;
+  border-radius: 7px;
+
+  color: var(--muted);
   font-size: 10px;
-  line-height: 1.7;
+  line-height: 1.8;
 }
 
-.ai-loading {
-  color: #00ff9d;
-  animation: aiBlink 1s infinite;
-}
-
-@keyframes aiBlink {
-  50% { opacity: .35; }
-}
-
-/* =================================
-   LEAFLET MAP TYPE CONTROL
-================================= */
+/* MAP LAYERS */
 
 .leaflet-control-layers {
-  background: rgba(3,12,25,.96) !important;
-  color: #00ff9d !important;
+  background: rgba(4,15,29,.97) !important;
+  color: var(--green) !important;
 
-  border: 1px solid #00ff9d !important;
-  border-radius: 8px !important;
+  border: 1px solid var(--green) !important;
+  border-radius: 9px !important;
 
-  box-shadow: 0 0 12px rgba(0,255,157,.3) !important;
-
-  font-family: monospace !important;
-  font-size: 12px !important;
-}
-
-.leaflet-control-layers-expanded {
-  padding: 10px 12px !important;
+  box-shadow: 0 0 15px rgba(0,255,157,.2) !important;
 }
 
 .leaflet-control-layers label {
-  color: #00ff9d !important;
-  padding: 4px 0;
-  cursor: pointer;
-}
-
-.leaflet-control-layers-separator {
-  border-top: 1px solid #14506a !important;
+  color: var(--green) !important;
+  padding: 5px !important;
 }
 
 .leaflet-control-layers input {
-  accent-color: #00ff9d;
+  accent-color: var(--green);
 }
 
-/* =================================
-   RESPONSIVE
-================================= */
-
-@media(max-width:768px) {
-
-  #map {
-    top: 46px;
-    height: calc(100% - 46px);
-  }
-
-  header {
-    height: 46px;
-    font-size: 15px;
-  }
-
-  #rescueControlPanel {
-    top: 55px;
-    left: 7px;
-    width: 185px;
-    max-height: calc(100vh - 65px);
-  }
-
-  .control-header {
-    padding: 9px;
-    font-size: 11px;
-  }
-
-  .control-section {
-    padding: 8px;
-  }
-
-  .control-title {
-    font-size: 11px;
-  }
-
-  .stat-row {
-    font-size: 11px;
-  }
-
-  #gpsButton,
-  #aiSearchButton {
-    font-size: 11px;
-    padding: 9px 5px;
-  }
-
-  #accidentCount {
-    font-size: 10px;
-    padding: 7px 5px;
-  }
-
-  .accident-popup {
-    min-width: 220px;
-  }
-
-  .leaflet-popup-content {
-    font-size: 13px;
-    margin: 10px !important;
-  }
-
-  .popup-button {
-    min-height: 40px;
-  }
-
-  .ai-body {
-    max-height: 300px;
-  }
+.leaflet-control-layers-toggle {
+  background-color: #071a2f !important;
 }
 
-@media(max-width:380px) {
+/* GPS COORDINATES */
 
-  #rescueControlPanel {
-    width: 165px;
-  }
+.mouse-coords {
+  padding: 9px 12px;
 
-  .control-header {
-    padding: 8px;
-  }
+  background: rgba(0,10,20,.92);
+  color: var(--green);
 
-  .control-section {
-    padding: 7px;
-  }
+  border: 1px solid var(--green);
+  border-radius: 7px;
 
-}
-
-/* =====================================
-   통합 구조대 관제 패널 - PC / 모바일
-===================================== */
-
-#rescueControlPanel {
-  position: absolute;
-  top: 65px;
-  left: 12px;
-  width: 260px;
-  max-height: calc(100vh - 90px);
-  overflow-y: auto;
-  z-index: 2500;
-
-  background: rgba(3, 12, 25, 0.97);
-  color: #00ff9d;
-  border: 1px solid #00ff9d;
-  border-radius: 10px;
-  box-shadow: 0 0 15px rgba(0,255,157,.25);
-
-  font-family: monospace;
-}
-
-/* 패널 헤더 */
-
-.control-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px;
-  background: #071a2f;
-  border-bottom: 1px solid #14506a;
-  font-weight: bold;
-}
-
-.control-subtitle {
-  margin-top: 5px;
-  font-size: 10px;
-  color: #6abf9d;
-}
-
-.control-live {
-  color: #00ff9d;
   font-size: 11px;
+  box-shadow: 0 0 12px rgba(0,255,157,.2);
 }
 
-/* 섹션 */
+/* ACCIDENT POPUP */
 
-.control-section {
-  padding: 10px;
-  border-bottom: 1px solid #173c4c;
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
 }
 
-.control-title {
-  font-size: 13px;
-  font-weight: bold;
-  margin-bottom: 9px;
+.accident-popup {
+  min-width: 230px;
+  color: #111;
 }
 
-/* 기존 통계 패널 위치 해제 */
-
-#rescueControlPanel #statisticsPanel {
-  position: static;
-  width: 100%;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-  background: transparent;
+.accident-popup * {
+  color: #111;
 }
 
-/* 버튼 */
+/* =========================================
+   TABLET
+========================================= */
 
-#rescueControlPanel #gpsButton,
-#rescueControlPanel #aiSearchButton {
-  position: static;
-  width: 100%;
-  margin: 0;
-  padding: 11px;
+@media (max-width: 1024px) and (min-width: 769px) {
+
+  #rescueControlPanel {
+    width: 290px;
+    left: 12px;
+  }
+
+  .control-section {
+    padding: 12px;
+  }
+
 }
 
-/* 사고 현황 */
-
-#rescueControlPanel #accidentCount {
-  position: static;
-  transform: none;
-  width: 100%;
-  max-width: 100%;
-  white-space: normal;
-  pointer-events: auto;
-  padding: 9px;
-  font-size: 12px;
-}
-
-/* AI 패널 */
-
-#rescueControlPanel #aiSearchPanel {
-  position: fixed;
-  left: 50%;
-  right: auto;
-  top: 50%;
-  bottom: auto;
-  transform: translate(-50%, -50%);
-  width: 430px;
-  max-width: calc(100vw - 24px);
-  max-height: 85vh;
-}
-
-/* 모바일 */
+/* =========================================
+   MOBILE
+========================================= */
 
 @media (max-width: 768px) {
 
+  header {
+    height: 50px;
+    padding: 0 12px;
+  }
+
+  .header-logo {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .header-status {
+    font-size: 9px;
+    gap: 7px;
+  }
+
+  #map {
+    top: 50px;
+    height: calc(100% - 50px);
+  }
+
   #rescueControlPanel {
-    top: 55px;
+    top: 59px;
     left: 7px;
-    width: 190px;
+
+    width: 195px;
     max-width: calc(100vw - 14px);
-    max-height: calc(100dvh - 75px);
-    overflow-y: auto;
+
+    max-height: calc(100dvh - 72px);
+
+    border-radius: 9px;
   }
 
   .control-header {
-    padding: 9px;
-    font-size: 12px;
+    padding: 11px;
+    font-size: 11px;
   }
 
   .control-subtitle {
+    font-size: 8px;
+  }
+
+  .control-live {
     font-size: 9px;
   }
 
   .control-section {
-    padding: 8px;
+    padding: 9px;
   }
 
   .control-title {
-    font-size: 11px;
-  }
-
-  #rescueControlPanel .stat-row {
     font-size: 10px;
-    padding: 4px 0;
+    margin-bottom: 8px;
   }
 
-  #rescueControlPanel #gpsButton,
-  #rescueControlPanel #aiSearchButton {
-    font-size: 11px;
+  .stat-row {
+    padding: 7px;
+    margin-bottom: 5px;
+    font-size: 10px;
+  }
+
+  .stat-value {
+    font-size: 15px;
+  }
+
+  #gpsButton,
+  #aiSearchButton {
+    min-height: 42px;
     padding: 9px 5px;
-  }
-
-  #rescueControlPanel #accidentCount {
     font-size: 10px;
   }
 
-  #rescueControlPanel #aiSearchPanel {
+  #accidentCount {
+    padding: 8px;
+    font-size: 9px;
+  }
+
+  #aiSearchPanel {
     width: calc(100vw - 16px);
     max-width: none;
-    max-height: 80dvh;
+    max-height: 82dvh;
   }
 
-  #rescueControlPanel .ai-body {
-    max-height: calc(80dvh - 60px);
-  }
-}
-
-/* 작은 스마트폰 */
-
-@media (max-width: 380px) {
-
-  #rescueControlPanel {
-    width: 165px;
+  .ai-header {
+    padding: 12px;
   }
 
-  .control-header {
+  .ai-body {
+    max-height: calc(82dvh - 55px);
+    padding: 12px;
+  }
+
+  .ai-description {
+    font-size: 11px;
+  }
+
+  #aiQuestion {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  #aiAskButton {
+    padding: 0 13px;
+    font-size: 11px;
+  }
+
+  .ai-examples button {
+    padding: 8px;
     font-size: 10px;
   }
 
-}
- 
-/* =====================================
-   지도 선택 버튼 - 최종 수정
-===================================== */
-
-/* Leaflet 지도 선택 컨트롤 */
-.leaflet-top.leaflet-left {
-  z-index: 1700 !important;
-}
-
-.leaflet-control-layers {
-  position: relative !important;
-  margin-top: 10px !important;
-  margin-left: 10px !important;
-
-  background: rgba(3,12,25,.97) !important;
-  color: #00ff9d !important;
-
-  border: 2px solid #00ff9d !important;
-  border-radius: 8px !important;
-
-  box-shadow: 0 0 12px rgba(0,255,157,.4) !important;
-
-  font-family: monospace !important;
-  font-size: 12px !important;
-}
-
-.leaflet-control-layers-toggle {
-  width: 42px !important;
-  height: 42px !important;
-
-  background-color: #071a2f !important;
-  border: 1px solid #00ff9d !important;
-  border-radius: 7px !important;
-}
-
-.leaflet-control-layers-expanded {
-  padding: 10px !important;
-  min-width: 145px;
-}
-
-.leaflet-control-layers label {
-  color: #00ff9d !important;
-  padding: 6px 2px !important;
-}
-
-.leaflet-control-layers input {
-  accent-color: #00ff9d;
-}
-
-/* PC */
-@media(min-width:769px) {
-  .leaflet-top.leaflet-left {
-    top: 0;
-    left: 0;
-  }
-}
-
-/* 모바일 */
-@media(max-width:768px) {
-  .leaflet-control-layers {
-    margin-top: 8px !important;
-    margin-left: 7px !important;
+  .ai-result {
+    font-size: 11px;
+    min-height: 100px;
   }
 
   .leaflet-control-layers-toggle {
     width: 38px !important;
     height: 38px !important;
   }
+
+  .mouse-coords {
+    font-size: 9px;
+    padding: 6px;
+  }
+
 }
 
+/* SMALL MOBILE */
 
-/* =====================================
-   PC RESCUE COMMAND CENTER 확대
-===================================== */
+@media (max-width: 380px) {
 
-@media (min-width: 769px) {
-
-  /* 왼쪽 관제 패널 */
   #rescueControlPanel {
-    top: 82px;
-    left: 20px;
-    width: 360px;
-    max-height: calc(100vh - 105px);
-    overflow-y: auto;
-    border-radius: 12px;
+    width: 170px;
   }
 
-  /* 패널 상단 */
-  .control-header {
-    padding: 22px;
-    font-size: 18px;
+  .header-logo {
+    font-size: 10px;
   }
 
-  .control-subtitle {
-    font-size: 12px;
+  .header-status {
+    font-size: 8px;
   }
 
-  .control-live {
-    font-size: 13px;
-  }
-
-  /* 섹션 */
-  .control-section {
-    padding: 19px;
-  }
-
-  .control-title {
-    font-size: 15px;
-    margin-bottom: 16px;
-  }
-
-  /* 통계 항목 */
-  .stat-row {
-    padding: 14px 7px;
-    font-size: 14px;
-  }
-
-  .stat-value {
-    font-size: 21px;
-  }
-
-  /* GPS 및 AI 버튼 */
-  #gpsButton,
-  #aiSearchButton {
-    padding: 16px;
-    font-size: 15px;
-    border-radius: 8px;
-  }
-
-  /* 사고 현황 */
-  #accidentCount {
-    padding: 15px;
-    font-size: 13px;
-    line-height: 2;
-  }
-
-  /* AI 분석 창 */
-  #aiSearchPanel {
-    width: 650px;
-    max-width: calc(100vw - 420px);
-    max-height: 85vh;
-    border-radius: 12px;
-  }
-
-  .ai-header {
-    padding: 20px;
-    font-size: 17px;
-  }
-
-  .ai-description {
-    font-size: 14px;
-    line-height: 1.8;
-  }
-
-  #aiQuestion {
-    min-height: 55px;
-    font-size: 15px;
-    padding: 14px;
-  }
-
-  #aiAskButton {
-    padding: 14px 24px;
-    font-size: 15px;
-  }
-
-  .ai-result {
-    font-size: 14px;
-    line-height: 1.9;
-    padding: 18px;
-    min-height: 150px;
-  }
-
-  /* 지도 레이어 선택 */
-  .leaflet-control-layers {
-    font-size: 14px;
-    padding: 8px;
-  }
-
-  .leaflet-control-layers label {
-    padding: 5px;
-  }
 }
+
+/* LANDSCAPE MOBILE */
+
+@media (max-width: 768px) and (orientation: landscape) {
+
+  #rescueControlPanel {
+    max-height: calc(100dvh - 62px);
+  }
+
+  #aiSearchPanel {
+    max-height: 90dvh;
+  }
+
+  .ai-body {
+    max-height: calc(90dvh - 55px);
+  }
+
+}
+
  
 </style>
 </head>
@@ -1033,9 +704,22 @@ header {
 
 <!-- HEADER -->
 
+
 <header>
-  🛰 SEARCH & RESCUE AI Ver3.0
+  <div class="header-logo">
+    🛰 SEARCH & RESCUE AI
+    <span style="color:#fff;font-size:11px">
+      VER 4.0
+    </span>
+  </div>
+
+  <div class="header-status">
+    <span class="live-indicator">LIVE</span>
+    <span id="headerClock">--:--:--</span>
+    <span>COMMAND CENTER</span>
+  </div>
 </header>
+
 
 <!-- MAP -->
 
@@ -2828,5 +2512,34 @@ ${JSON.stringify(safeData)}
 })();
 
 </script>
+
+
+/* =================================
+   COMMAND CENTER CLOCK
+================================= */
+
+(function () {
+
+  const clock = document.getElementById("headerClock");
+
+  if (!clock) return;
+
+  function updateClock() {
+
+    const now = new Date();
+
+    clock.textContent =
+      now.toLocaleTimeString("ko-KR", {
+        hour12: false
+      });
+
+  }
+
+  updateClock();
+
+  setInterval(updateClock, 1000);
+
+})();
+
 </body>
 </html>
