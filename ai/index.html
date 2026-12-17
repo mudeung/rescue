@@ -754,6 +754,31 @@ header {
 .leaflet-control-layers input {
   accent-color: #00ff9d;
 }
+
+/* 지도 선택창 - 실시간 사고 현황 아래 */
+
+#map .leaflet-control-layers {
+  position: absolute !important;
+  top: 180px !important;
+  left: 12px !important;
+  margin: 0 !important;
+
+  background: rgba(3,12,25,.96) !important;
+  color: #00ff9d !important;
+
+  border: 1px solid #00ff9d !important;
+  border-radius: 8px !important;
+
+  box-shadow: 0 0 12px rgba(0,255,157,.3) !important;
+}
+
+/* 모바일 */
+@media(max-width:768px) {
+  #map .leaflet-control-layers {
+    top: 155px !important;
+    left: 7px !important;
+  }
+}
  
 </style>
 </head>
@@ -1041,7 +1066,8 @@ const baseMaps = {
   "🌏 하이브리드": hybridMap
 };
 
-L.control.layers(
+// 지도 선택 컨트롤 생성
+const layerControl = L.control.layers(
   baseMaps,
   null,
   {
@@ -1049,6 +1075,19 @@ L.control.layers(
     collapsed: false
   }
 ).addTo(map);
+
+// 기본 위치에서 제거
+layerControl.remove();
+
+// 지도에 다시 추가하고 위치 지정
+const layerContainer = layerControl.getContainer();
+
+layerContainer.style.position = "absolute";
+layerContainer.style.top = "180px";
+layerContainer.style.left = "12px";
+layerContainer.style.zIndex = "1400";
+
+map.getContainer().appendChild(layerContainer);
 
 // =================================
 // 대한민국 전체 화면 표시
