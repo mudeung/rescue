@@ -696,6 +696,44 @@ header {
 
 }
 
+
+/* HEADER CLOCK */
+
+.version {
+  color: #ffffff;
+  font-size: 11px;
+}
+
+#headerClock {
+  display: inline-block;
+  min-width: 85px;
+  text-align: center;
+
+  color: #00ff9d;
+  font-family: monospace;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 2px;
+
+  text-shadow: 0 0 10px rgba(0,255,157,.6);
+}
+
+.command-label {
+  color: #82aa9c;
+  font-size: 10px;
+}
+
+@media(max-width:768px) {
+  #headerClock {
+    min-width: 65px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .command-label {
+    display: none;
+  }
+}
  
 </style>
 </head>
@@ -705,20 +743,26 @@ header {
 <!-- HEADER -->
 
 
+
 <header>
   <div class="header-logo">
     🛰 SEARCH & RESCUE AI
-    <span style="color:#fff;font-size:11px">
-      VER 4.0
-    </span>
+    <span class="version">VER 4.0</span>
   </div>
 
   <div class="header-status">
     <span class="live-indicator">LIVE</span>
-    <span id="headerClock">--:--:--</span>
-    <span>COMMAND CENTER</span>
+
+    <span id="headerClock">
+      00:00:00
+    </span>
+
+    <span class="command-label">
+      COMMAND CENTER
+    </span>
   </div>
 </header>
+
 
 
 <!-- MAP -->
@@ -2514,32 +2558,55 @@ ${JSON.stringify(safeData)}
 </script>
 
 
+
 /* =================================
-   COMMAND CENTER CLOCK
+   RESCUE COMMAND CENTER CLOCK
+   안정적인 시계 실행
 ================================= */
 
 (function () {
+  "use strict";
 
-  const clock = document.getElementById("headerClock");
+  function startRescueClock() {
 
-  if (!clock) return;
+    const clock = document.getElementById("headerClock");
 
-  function updateClock() {
+    if (!clock) {
+      console.error("headerClock 요소를 찾을 수 없습니다.");
+      return;
+    }
 
-    const now = new Date();
+    function updateClock() {
 
-    clock.textContent =
-      now.toLocaleTimeString("ko-KR", {
-        hour12: false
-      });
+      const now = new Date();
 
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+
+      clock.textContent =
+        hours + ":" + minutes + ":" + seconds;
+    }
+
+    updateClock();
+
+    setInterval(updateClock, 1000);
+
+    console.log("RESCUE CLOCK 정상 작동");
   }
 
-  updateClock();
-
-  setInterval(updateClock, 1000);
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      startRescueClock,
+      { once: true }
+    );
+  } else {
+    startRescueClock();
+  }
 
 })();
+
 
 </body>
 </html>
