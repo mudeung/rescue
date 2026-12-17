@@ -1700,7 +1700,6 @@ header {
  PART 4 : GEMINI AI INTEGRATION
 ========================================== -->
 
-
 <script type="module">
 
 import {
@@ -1720,12 +1719,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
 
 (async function () {
+
   "use strict";
 
-  if (window.RescueAI) return;
-
   const firebaseConfig = {
-    apiKey: "AIzaSyBDyJzehF8WKnfj4x32bpfeRhwyYlYORJ8",
+    apiKey: "기존_FIREBASE_API_KEY",
     authDomain: "search-rescue-ai.firebaseapp.com",
     projectId: "search-rescue-ai",
     storageBucket: "search-rescue-ai.firebasestorage.app",
@@ -1734,9 +1732,9 @@ import {
     measurementId: "G-5NQMKZZWEL"
   };
 
-  // 실제 Firebase Console에 등록한 사이트 키로 교체
+  // Firebase Console에 등록한 Enterprise Site Key
   const RECAPTCHA_SITE_KEY =
-    "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ";
+    "기존_RECAPTCHA_ENTERPRISE_SITE_KEY";
 
   const statusElement =
     document.getElementById("geminiStatus");
@@ -1765,6 +1763,7 @@ import {
 
   function setStatus(message, color) {
     if (!statusElement) return;
+
     statusElement.textContent = message;
     statusElement.style.color = color;
   }
@@ -1776,110 +1775,159 @@ import {
   }
 
   // =================================
-  // FIREBASE + APPCHECK + GEMINI
+  // FIREBASE INITIALIZATION
   // =================================
 
-async function initializeGemini() {
+  async function initializeGemini() {
 
-  try {
+    try {
 
-    setStatus("🟡 Firebase 초기화 중...", "#ffbf47");
+      aiReady = false;
+      model = null;
 
-    if (
-      !firebaseConfig.apiKey ||
-      firebaseConfig.apiKey.includes("실제_FIREBASE")
-    ) {
-      throw new Error("Firebase API Key를 확인하세요.");
-    }
+      setStatus(
+        "🟡 Firebase 초기화 중...",
+        "#ffbf47"
+      );
 
-    if (
-      !RECAPTCHA_SITE_KEY ||
-      RECAPTCHA_SITE_KEY.includes("실제_RECAPTCHA")
-    ) {
-      throw new Error("reCAPTCHA Enterprise Site Key를 설정하세요.");
-    }
-
-    // Firebase 초기화
-    const apps = getApps();
-
-    const app = apps.length
-      ? apps[0]
-      : initializeApp(firebaseConfig);
-
-    if (app.options.projectId !== firebaseConfig.projectId) {
-      throw new Error("Firebase 프로젝트가 일치하지 않습니다.");
-    }
-
-    // 로컬 개발 환경 App Check 디버그 모드
-    const isLocalhost =
-      location.hostname === "localhost" ||
-      location.hostname === "127.0.0.1";
-
-    if (isLocalhost) {
-      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-    }
-
-    // App Check 초기화
-    setStatus("🟡 Firebase App Check 인증 중...", "#ffbf47");
-
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(
-        RECAPTCHA_SITE_KEY
-      ),
-      isTokenAutoRefreshEnabled: true
-    });
-
-    // Gemini 초기화
-    const ai = getAI(app, {
-      backend: new GoogleAIBackend()
-    });
-
-    model = getGenerativeModel(ai, {
-      model: "gemini-2.5-flash",
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 2048
+      // API Key 검사
+      if (
+        !firebaseConfig.apiKey ||
+        firebaseConfig.apiKey === "기존_FIREBASE_API_KEY"
+      ) {
+        throw new Error("Firebase API Key를 설정하세요.");
       }
-    });
 
-    // 연결 테스트
-    setStatus("🟡 Gemini 연결 테스트 중...", "#ffbf47");
+      // Site Key 검사
+      if (
+        !RECAPTCHA_SITE_KEY ||
+        RECAPTCHA_SITE_KEY ===
+          "기존_RECAPTCHA_ENTERPRISE_SITE_KEY"
+      ) {
+        throw new Error("Enterprise Site Key를 설정하세요.");
+      }
 
-    const response = await model.generateContent(
-      "한국어로 연결 테스트라고 짧게 답변하세요."
-    );
+      // ASCII 문자열 여부 검사
+      if (
+        /[^\x00-\x7F]/.test(firebaseConfig.apiKey) ||
+        /[^\x00-\x7F]/.test(RECAPTCHA_SITE_KEY)
+      ) {
+        throw new Error(
+          "Firebase 인증 키에 비ASCII 문자가 포함되어 있습니다."
+        );
+      }
 
-    const answer = response.response.text();
+      // Firebase App
+      const existingApps = getApps();
 
-    if (!answer || !answer.trim()) {
-      throw new Error("Gemini 응답이 비어 있습니다.");
+      const app = existingApps.length
+        ? existingApps.find(
+            item =>
+              item.options.projectId ===
+              firebaseConfig.projectId
+          )
+        : null;
+
+      const firebaseApp = app ||
+        initializeApp(firebaseConfig);
+
+      if (
+        firebaseApp.options.projectId !==
+        firebaseConfig.projectId
+      ) {
+        throw new Error("Firebase 프로젝트 불일치");
+      }
+
+      // =================================
+      // APP CHECK
+      // =================================
+
+      setStatus(
+        "🟡 App Check 인증 초기화 중...",
+        "#ffbf47"
+      );
+
+      // 페이지에서 한 번만 초기화해야 합니다.
+      initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaEnterpriseProvider(
+          RECAPTCHA_SITE_KEY
+        ),
+        isTokenAutoRefreshEnabled: true
+      });
+
+      console.log("App Check 초기화 완료");
+
+      // =================================
+      // FIREBASE AI LOGIC
+      // =================================
+
+      setStatus(
+        "🟡 Gemini AI 초기화 중...",
+        "#ffbf47"
+      );
+
+      const ai = getAI(firebaseApp, {
+        backend: new GoogleAIBackend()
+      });
+
+      model = getGenerativeModel(ai, {
+        model: "gemini-2.5-flash",
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens: 2048
+        }
+      });
+
+      // =================================
+      // CONNECTION TEST
+      // =================================
+
+      setStatus(
+        "🟡 Gemini 연결 테스트 중...",
+        "#ffbf47"
+      );
+
+      const response = await model.generateContent(
+        "한국어로 연결 테스트라고 짧게 답변하세요."
+      );
+
+      const answer = response.response.text();
+
+      if (!answer || !answer.trim()) {
+        throw new Error("Gemini 응답이 비어 있습니다.");
+      }
+
+      aiReady = true;
+
+      setStatus(
+        "🟢 Gemini AI 연결 정상",
+        "#00ff9d"
+      );
+
+      console.log("Firebase 연결 성공");
+      console.log("App Check 초기화 성공");
+      console.log("Gemini 연결 성공");
+
+      return true;
+
+    } catch (error) {
+
+      aiReady = false;
+      model = null;
+
+      console.error(
+        "Gemini 초기화 오류:",
+        error
+      );
+
+      setStatus(
+        "🔴 Gemini 연결 실패: " + error.message,
+        "#ff5555"
+      );
+
+      return false;
     }
-
-    aiReady = true;
-
-    setStatus("🟢 Gemini AI 연결 정상", "#00ff9d");
-
-    console.log("Firebase 초기화 성공");
-    console.log("Firebase App Check 초기화 완료");
-    console.log("Gemini AI 연결 성공");
-
-    return true;
-
-  } catch (error) {
-
-    aiReady = false;
-    model = null;
-
-    console.error("Gemini 초기화 오류:", error);
-
-    setStatus(
-      "🔴 Gemini 연결 실패: " + error.message,
-      "#ff5555"
-    );
-
-    return false;
   }
-}
 
   // =================================
   // ACCIDENT DATA
@@ -1906,32 +1954,40 @@ async function initializeGemini() {
 
     if (!window.RescueMap?.map) return all;
 
-    const bounds = window.RescueMap.map.getBounds();
+    const bounds =
+      window.RescueMap.map.getBounds();
 
     return all.filter(item => {
+
       const lat = Number(item.lat);
       const lng = Number(item.lng);
 
       return Number.isFinite(lat) &&
         Number.isFinite(lng) &&
         bounds.contains([lat, lng]);
+
     });
   }
 
+  // =================================
+  // LOCAL SEARCH
+  // =================================
+
   function normalizeStatus(status) {
 
-    const value = String(status || "").toLowerCase();
+    const value =
+      String(status || "").toLowerCase();
 
-    if (value.includes("완료") ||
-        value.includes("done") ||
-        value.includes("complete")) {
-      return "완료";
-    }
+    if (
+      value.includes("완료") ||
+      value.includes("done") ||
+      value.includes("complete")
+    ) return "완료";
 
-    if (value.includes("도착") ||
-        value.includes("arrived")) {
-      return "현장도착";
-    }
+    if (
+      value.includes("도착") ||
+      value.includes("arrived")
+    ) return "현장도착";
 
     return "접수";
   }
@@ -1948,83 +2004,104 @@ async function initializeGemini() {
       "received_at"
     ];
 
-    const field = fields.find(key => item[key]);
+    const field =
+      fields.find(key => item[key]);
 
     if (!field) return null;
 
     const date = new Date(item[field]);
 
-    if (Number.isNaN(date.getTime())) return null;
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
 
     return Math.max(
       0,
-      Math.floor((Date.now() - date.getTime()) / 60000)
+      Math.floor(
+        (Date.now() - date.getTime()) / 60000
+      )
     );
   }
 
-  // =================================
-  // LOCAL SEARCH
-  // =================================
-
   async function localSearch(question) {
 
-    const q = String(question || "").toLowerCase().trim();
+    const q =
+      String(question || "").toLowerCase().trim();
 
     const all = await getAccidents();
+
+    if (
+      q.includes("사이트 기능") ||
+      q.includes("기능을 설명")
+    ) {
+      return [
+        "SEARCH & RESCUE AI Ver3.0",
+        "1. 실시간 사고 데이터 조회",
+        "2. Leaflet 사고 지도",
+        "3. GPS 위치 확인",
+        "4. 사고 상태별 통계",
+        "5. Gemini AI 사고 분석",
+        "6. 사고번호 검색",
+        "7. 전송번호 검색",
+        "8. 미처리 사고 분석",
+        "9. 지도 범위 분석",
+        "10. 모바일 지원"
+      ].join("\n");
+    }
 
     if (!all.length) {
       return "현재 조회된 사고 데이터가 없습니다.";
     }
 
-    if (q.includes("사이트 기능") || q.includes("기능을 설명")) {
-      return [
-        "SEARCH & RESCUE AI Ver3.0",
-        "1. 실시간 사고 데이터 조회",
-        "2. Leaflet 지도 사고 표시",
-        "3. GPS 현재 위치 확인",
-        "4. 사고 상태별 통계",
-        "5. Gemini AI 사고 분석",
-        "6. 사고번호 및 전송번호 검색",
-        "7. 미처리 사고 검색",
-        "8. 사고 위치 확인",
-        "9. 지도 범위 내 사고 분석",
-        "10. 모바일 화면 지원"
-      ].join("\n");
-    }
-
     let filtered = all;
 
-    if (q.includes("지도") || q.includes("화면에 표시")) {
+    if (
+      q.includes("지도") ||
+      q.includes("화면에 표시")
+    ) {
       filtered = await getVisibleAccidents();
     }
 
-    if (q.includes("접수") || q.includes("미처리")) {
-      filtered = filtered.filter(item =>
-        normalizeStatus(item.status) === "접수"
+    if (
+      q.includes("접수") ||
+      q.includes("미처리")
+    ) {
+      filtered = filtered.filter(
+        item =>
+          normalizeStatus(item.status) === "접수"
       );
     }
 
-    if (q.includes("현장도착") || q.includes("도착")) {
-      filtered = filtered.filter(item =>
-        normalizeStatus(item.status) === "현장도착"
+    if (
+      q.includes("현장도착") ||
+      q.includes("도착")
+    ) {
+      filtered = filtered.filter(
+        item =>
+          normalizeStatus(item.status) === "현장도착"
       );
     }
 
     if (q.includes("완료")) {
-      filtered = filtered.filter(item =>
-        normalizeStatus(item.status) === "완료"
+      filtered = filtered.filter(
+        item =>
+          normalizeStatus(item.status) === "완료"
       );
     }
 
-    if (q.includes("10분") ||
-        q.includes("오래된") ||
-        q.includes("장시간")) {
-
+    if (
+      q.includes("10분") ||
+      q.includes("오래된") ||
+      q.includes("장시간")
+    ) {
       filtered = filtered.filter(item => {
+
         const age = getAgeMinutes(item);
+
         return age !== null &&
           age >= 10 &&
           normalizeStatus(item.status) !== "완료";
+
       });
 
       filtered.sort((a, b) =>
@@ -2041,17 +2118,24 @@ async function initializeGemini() {
       "📊 로컬 사고 검색 결과",
       "검색 건수: " + filtered.length,
       "",
-      ...filtered.slice(0, 50).map((item, index) => [
-        (index + 1) + ". " + (item.title || item.type),
-        "사고번호: " + (item.accidentNumber || item.id),
-        "전송번호: " + (item.transmissionNumber || "-"),
-        "상태: " + normalizeStatus(item.status),
-        "주소: " + (item.address || "정보 없음"),
-        "경과시간: " +
-          (getAgeMinutes(item) === null
-            ? "미확인"
-            : getAgeMinutes(item) + "분")
-      ].join("\n"))
+      ...filtered.slice(0, 50).map(
+        (item, index) => [
+          (index + 1) + ". " +
+            (item.title || item.type),
+          "사고번호: " +
+            (item.accidentNumber || item.id),
+          "전송번호: " +
+            (item.transmissionNumber || "-"),
+          "상태: " +
+            normalizeStatus(item.status),
+          "주소: " +
+            (item.address || "정보 없음"),
+          "경과시간: " +
+            (getAgeMinutes(item) === null
+              ? "미확인"
+              : getAgeMinutes(item) + "분")
+        ].join("\n")
+      )
     ].join("\n\n");
   }
 
@@ -2083,16 +2167,22 @@ async function initializeGemini() {
     }
 
     const safeData = selected.slice(0, 100).map(item => ({
-      accidentNumber: String(item.accidentNumber || item.id || ""),
-      transmissionNumber: String(item.transmissionNumber || ""),
-      title: String(item.title || item.type || ""),
-      status: normalizeStatus(item.status),
-      address: String(item.address || ""),
-      elapsedMinutes: getAgeMinutes(item)
+      accidentNumber:
+        String(item.accidentNumber || item.id || ""),
+      transmissionNumber:
+        String(item.transmissionNumber || ""),
+      title:
+        String(item.title || item.type || ""),
+      status:
+        normalizeStatus(item.status),
+      address:
+        String(item.address || ""),
+      elapsedMinutes:
+        getAgeMinutes(item)
     }));
 
     const prompt = `
-당신은 SEARCH & RESCUE AI Ver3.0의 사고 데이터 분석 보조 AI입니다.
+당신은 SEARCH & RESCUE AI Ver3.0의 분석 보조 AI입니다.
 
 반드시 전달된 데이터만 근거로 답변하세요.
 
@@ -2115,9 +2205,11 @@ ${JSON.stringify(safeData)}
 7. 담당 구조기관의 확인이 필요한 사항을 안내합니다.
 `;
 
-    const response = await model.generateContent(prompt);
+    const response =
+      await model.generateContent(prompt);
 
-    const answer = response.response.text();
+    const answer =
+      response.response.text();
 
     if (!answer || !answer.trim()) {
       throw new Error("Gemini 응답이 비어 있습니다.");
@@ -2152,23 +2244,38 @@ ${JSON.stringify(safeData)}
 
     try {
 
-      const answer = await askGemini(question);
+      const answer =
+        await askGemini(question);
 
-      showResult("🧠 GEMINI AI 분석 결과\n\n" + answer);
+      showResult(
+        "🧠 GEMINI AI 분석 결과\n\n" + answer
+      );
 
     } catch (error) {
 
       console.error("Gemini 분석 오류:", error);
 
-      const localResult = await localSearch(question);
+      try {
 
-      showResult(
-        "⚠️ Gemini AI 응답 실패\n" +
-        "로컬 검색으로 전환합니다.\n\n" +
-        "오류: " + error.message +
-        "\n\n----------------------\n\n" +
-        localResult
-      );
+        const localResult =
+          await localSearch(question);
+
+        showResult(
+          "⚠️ Gemini AI 응답 실패\n" +
+          "로컬 검색으로 전환합니다.\n\n" +
+          "오류: " + error.message +
+          "\n\n----------------------\n\n" +
+          localResult
+        );
+
+      } catch (localError) {
+
+        showResult(
+          "Gemini 및 로컬 검색 오류: " +
+          localError.message
+        );
+
+      }
 
     } finally {
 
@@ -2178,6 +2285,7 @@ ${JSON.stringify(safeData)}
         askButton.disabled = false;
         askButton.textContent = "질문";
       }
+
     }
   }
 
@@ -2195,28 +2303,52 @@ ${JSON.stringify(safeData)}
     if (panel) panel.style.display = "none";
   }
 
-  openButton?.addEventListener("click", openPanel);
-  closeButton?.addEventListener("click", closePanel);
+  openButton?.addEventListener(
+    "click",
+    openPanel
+  );
+
+  closeButton?.addEventListener(
+    "click",
+    closePanel
+  );
 
   askButton?.addEventListener("click", () => {
     handleQuestion(questionInput?.value);
   });
 
-  questionInput?.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.isComposing) {
-      event.preventDefault();
-      handleQuestion(questionInput.value);
+  questionInput?.addEventListener(
+    "keydown",
+    event => {
+
+      if (
+        event.key === "Enter" &&
+        !event.isComposing
+      ) {
+        event.preventDefault();
+        handleQuestion(questionInput.value);
+      }
+
     }
-  });
+  );
 
   document.querySelectorAll(
     ".ai-examples button[data-question]"
   ).forEach(button => {
+
     button.addEventListener("click", () => {
-      const question = button.dataset.question || "";
-      if (questionInput) questionInput.value = question;
+
+      const question =
+        button.dataset.question || "";
+
+      if (questionInput) {
+        questionInput.value = question;
+      }
+
       handleQuestion(question);
+
     });
+
   });
 
   // =================================
@@ -2232,13 +2364,14 @@ ${JSON.stringify(safeData)}
     isReady: () => aiReady
   };
 
-  console.log("SEARCH & RESCUE AI Gemini 모듈 시작");
+  console.log(
+    "SEARCH & RESCUE AI Ver3.0 시작"
+  );
 
   await initializeGemini();
 
 })();
+
 </script>
-
-
 </body>
 </html>
