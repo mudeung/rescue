@@ -1779,99 +1779,107 @@ import {
   // FIREBASE + APPCHECK + GEMINI
   // =================================
 
-  async function initializeGemini() {
+async function initializeGemini() {
 
-    try {
+  try {
 
-      setStatus("🟡 Firebase 초기화 중...", "#ffbf47");
+    setStatus("🟡 Firebase 초기화 중...", "#ffbf47");
 
-      if (!firebaseConfig.apiKey ||
-          !firebaseConfig.projectId) {
-        throw new Error("Firebase 설정값을 확인하세요.");
-      }
-
-      if (!RECAPTCHA_SITE_KEY ||
-          RECAPTCHA_SITE_KEY.startsWith("여기에")) {
-        throw new Error("reCAPTCHA 사이트 키를 설정하세요.");
-      }
-
-      // Firebase 앱
-      const apps = getApps();
-
-      const app = apps.length
-        ? apps[0]
-        : initializeApp(firebaseConfig);
-
-      if (app.options.projectId !== firebaseConfig.projectId) {
-        throw new Error("Firebase 프로젝트가 일치하지 않습니다.");
-      }
-
-      // 개발 환경에서만 App Check 디버그 모드
-      const isLocalhost =
-        location.hostname === "localhost" ||
-        location.hostname === "127.0.0.1";
-
-      if (isLocalhost) {
-        self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-      }
-
-      // App Check 초기화
-      setStatus("🟡 Firebase App Check 인증 중...", "#ffbf47");
-
-      initializeAppCheck(app, {
-        provider: new ReCaptchaEnterpriseProvider(
-          RECAPTCHA_SITE_KEY
-        ),
-        isTokenAutoRefreshEnabled: true
-      });
-
-      // Firebase AI 객체 생성
-      const ai = getAI(app, {
-        backend: new GoogleAIBackend()
-      });
-
-      // Gemini 모델 생성
-      model = getGenerativeModel(ai, {
-        model: "gemini-2.5-flash",
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 2048
-        }
-      });
-
-      // 연결 테스트
-      const response = await model.generateContent(
-        "한국어로 연결 테스트라고 짧게 답변하세요."
-      );
-
-      const answer = response.response.text();
-
-      if (!answer || !answer.trim()) {
-        throw new Error("Gemini 응답이 비어 있습니다.");
-      }
-
-      aiReady = true;
-
-      setStatus("🟢 Gemini AI 연결 정상", "#00ff9d");
-
-      console.log("Firebase 초기화 성공");
-      console.log("App Check 초기화 완료");
-      console.log("Gemini AI 연결 성공");
-
-      return true;
-
-    } catch (error) {
-
-      aiReady = false;
-      model = null;
-
-      console.error("Gemini 초기화 오류:", error);
-
-      setStatus("🔴 Gemini 연결 실패", "#ff5555");
-
-      return false;
+    if (
+      !firebaseConfig.apiKey ||
+      firebaseConfig.apiKey.includes("실제_FIREBASE")
+    ) {
+      throw new Error("Firebase API Key를 확인하세요.");
     }
+
+    if (
+      !RECAPTCHA_SITE_KEY ||
+      RECAPTCHA_SITE_KEY.includes("실제_RECAPTCHA")
+    ) {
+      throw new Error("reCAPTCHA Enterprise Site Key를 설정하세요.");
+    }
+
+    // Firebase 초기화
+    const apps = getApps();
+
+    const app = apps.length
+      ? apps[0]
+      : initializeApp(firebaseConfig);
+
+    if (app.options.projectId !== firebaseConfig.projectId) {
+      throw new Error("Firebase 프로젝트가 일치하지 않습니다.");
+    }
+
+    // 로컬 개발 환경 App Check 디버그 모드
+    const isLocalhost =
+      location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1";
+
+    if (isLocalhost) {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+
+    // App Check 초기화
+    setStatus("🟡 Firebase App Check 인증 중...", "#ffbf47");
+
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(
+        RECAPTCHA_SITE_KEY
+      ),
+      isTokenAutoRefreshEnabled: true
+    });
+
+    // Gemini 초기화
+    const ai = getAI(app, {
+      backend: new GoogleAIBackend()
+    });
+
+    model = getGenerativeModel(ai, {
+      model: "gemini-2.5-flash",
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 2048
+      }
+    });
+
+    // 연결 테스트
+    setStatus("🟡 Gemini 연결 테스트 중...", "#ffbf47");
+
+    const response = await model.generateContent(
+      "한국어로 연결 테스트라고 짧게 답변하세요."
+    );
+
+    const answer = response.response.text();
+
+    if (!answer || !answer.trim()) {
+      throw new Error("Gemini 응답이 비어 있습니다.");
+    }
+
+    aiReady = true;
+
+    setStatus("🟢 Gemini AI 연결 정상", "#00ff9d");
+
+    console.log("Firebase 초기화 성공");
+    console.log("Firebase App Check 초기화 완료");
+    console.log("Gemini AI 연결 성공");
+
+    return true;
+
+  } catch (error) {
+
+    aiReady = false;
+    model = null;
+
+    console.error("Gemini 초기화 오류:", error);
+
+    setStatus(
+      "🔴 Gemini 연결 실패: " + error.message,
+      "#ff5555"
+    );
+
+    return false;
   }
+}
 
   // =================================
   // ACCIDENT DATA
