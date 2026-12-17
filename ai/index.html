@@ -722,6 +722,39 @@ header {
     max-width: calc(100vw - 20px);
   }
 } 
+
+/* =================================
+   지도 종류 선택 버튼 디자인
+================================= */
+
+.leaflet-control-layers {
+  background: rgba(3, 12, 25, 0.96) !important;
+  color: #00ff9d !important;
+  border: 1px solid #00ff9d !important;
+  border-radius: 8px !important;
+  box-shadow: 0 0 12px rgba(0,255,157,.3) !important;
+  font-family: monospace !important;
+  font-size: 12px !important;
+}
+
+.leaflet-control-layers-expanded {
+  padding: 10px 12px !important;
+}
+
+.leaflet-control-layers label {
+  color: #00ff9d !important;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.leaflet-control-layers-separator {
+  border-top: 1px solid #14506a !important;
+}
+
+.leaflet-control-layers input {
+  accent-color: #00ff9d;
+}
+ 
 </style>
 </head>
 
@@ -918,26 +951,121 @@ header {
     return;
   }
 
-  // 대한민국 중심 좌표
-  const DEFAULT_CENTER = [36.35, 127.85];
-  const DEFAULT_ZOOM = 7;
 
-  // 지도 생성
-  const map = L.map("map", {
-    center: DEFAULT_CENTER,
-    zoom: DEFAULT_ZOOM,
-    zoomControl: true,
-    preferCanvas: true
-  });
+// =================================
+// 대한민국 전체 지도 초기화
+// =================================
 
-  // 지도 타일
+// 대한민국 중심 좌표
+const DEFAULT_CENTER = [36.35, 127.85];
+
+// 지도 생성
+const map = L.map("map", {
+  center: DEFAULT_CENTER,
+  zoom: 7,
+  zoomControl: true,
+  preferCanvas: true
+});
+
+// =================================
+// 1. 일반 지도
+// =================================
+
+const normalMap = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 2. 지형도
+// =================================
+
+const terrainMap = L.tileLayer(
+  "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  {
+    attribution:
+      "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap",
+    maxZoom: 17
+  }
+);
+
+// =================================
+// 3. 위성지도
+// =================================
+
+const satelliteMap = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    attribution:
+      "Tiles &copy; Esri",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 4. 하이브리드 지도
+// 위성영상 + 지명 및 경계선
+// =================================
+
+const hybridMap = L.layerGroup([
+  satelliteMap,
+
   L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
     {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
+      attribution: "Labels &copy; Esri",
+      maxZoom: 19,
+      opacity: 1
     }
-  ).addTo(map);
+  )
+]);
+
+// =================================
+// 기본 지도 설정
+// =================================
+
+// 최초 실행은 일반 지도
+normalMap.addTo(map);
+
+// =================================
+// 지도 선택 컨트롤
+// =================================
+
+const baseMaps = {
+  "🗺 일반지도": normalMap,
+  "⛰ 지형도": terrainMap,
+  "🛰 위성지도": satelliteMap,
+  "🌏 하이브리드": hybridMap
+};
+
+L.control.layers(
+  baseMaps,
+  null,
+  {
+    position: "topleft",
+    collapsed: false
+  }
+).addTo(map);
+
+// =================================
+// 대한민국 전체 화면 표시
+// =================================
+
+// 대한민국 영역
+const koreaBounds = L.latLngBounds(
+  [33.0, 124.5],
+  [38.7, 132.2]
+);
+
+// 최초 접속 시 대한민국 전체 표시
+map.fitBounds(koreaBounds, {
+  padding: [20, 20],
+  maxZoom: 7
+});
+
 
   // 사고 마커 그룹
   const accidentLayer = L.layerGroup().addTo(map);
