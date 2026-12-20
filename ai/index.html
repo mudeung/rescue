@@ -1877,46 +1877,39 @@ const layerControl = L.control.layers(
     );
 
     const popupHTML = `
-      <div class="accident-popup">
+  <div class="accident-popup">
 
-        <div class="popup-title">
-          🚨 ${title}
-        </div>
+    <h3>🚨 ${title}</h3>
 
-        <div class="popup-status"
-             style="background:${color}">
-          ${status}
-        </div>
+    <p><b>사고번호:</b> ${number}</p>
 
-        <div class="popup-row">
-          <span class="popup-label">사고번호:</span>
-          <span class="popup-value">${number}</span>
-        </div>
+    <p><b>전송번호:</b> ${transmission}</p>
 
-        <div class="popup-row">
-          <span class="popup-label">전송번호:</span>
-          <span class="transmission-number">
-            ${transmission}
-          </span>
-        </div>
+    <p><b>사고상태:</b> ${status}</p>
 
-        <div class="popup-row">
-          <span class="popup-label">주소:</span>
-          <span class="popup-value">${address}</span>
-        </div>
-        
-        <div class="popup-row">
-        <span class="popup-label">사고 상황:</span>
-        <span class="popup-value">${situation}</span>
-        </div>
+    <p><b>사고주소:</b> ${address}</p>
 
-        <div class="popup-row">
-          <span class="popup-label">좌표:</span>
-          ${lat.toFixed(6)}, ${lng.toFixed(6)}
-        </div>
+    <hr>
 
-      </div>
-    `;
+    <div style="
+      padding:12px;
+      background:#eaf5ff;
+      border-left:4px solid #008cff;
+      border-radius:6px;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+    ">
+      <b>📋 사고 상황 상세내용</b>
+      <p>${situation}</p>
+    </div>
+
+    <p>
+      <b>GPS:</b>
+      ${lat.toFixed(6)}, ${lng.toFixed(6)}
+    </p>
+
+  </div>
+`;
 
     marker.bindPopup(popupHTML);
 
@@ -2152,14 +2145,17 @@ userLocationMarker = L.circleMarker([lat, lng], {
 
       // 추가: 사고 상황 불러오기
       situation:
-      item.situation ??
-      item.accidentSituation ??
-      item.accident_situation ??
-      item.incidentDescription ??
-      item.description ??
-      item.details ??
-      item.content ??
-      "상황 정보 없음",
+  item.situation ??
+  item.accidentSituation ??
+  item.accident_situation ??
+  item.incidentDescription ??
+  item.description ??
+  item.details ??
+  item.content ??
+  item["사고상황"] ??
+  item["사고 상황"] ??
+  item["상황"] ??
+  "상황 정보 없음",
      
       lat,
       lng,
