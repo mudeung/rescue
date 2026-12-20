@@ -1,1973 +1,1413 @@
 <!DOCTYPE html>
 <html lang="ko">
-
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEARCH & RESCUE AI Ver3.0</title>
 
-<meta charset="utf-8">
-
-<meta name="viewport"
-      content="width=device-width, initial-scale=1.0">
-
-<title>🛰 SEARCH & RESCUE AI Ver1.2</title>
-
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet/dist/leaflet.css"
-/>
-
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet-draw/dist/leaflet.draw.css"
-/>
-
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
-<script src="https://unpkg.com/leaflet-draw/dist/leaflet.draw.js"></script>
-
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=ff9e145029506d6e4c72d1f2b01ea424&libraries=services"></script>
-
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
+*{box-sizing:border-box}
 
-*{
-    box-sizing:border-box;
-}
-
-html,
-body{
-    margin:0;
-    padding:0;
-    width:100%;
-    height:100%;
+html,body{
+ margin:0;padding:0;width:100%;height:100%;
 }
 
 body{
-    background:#050b18;
-    color:#00ff9d;
-    font-family:monospace;
-    overflow:hidden;
+ background:#050b18;
+ color:#00ff9d;
+ font-family:monospace;
+ overflow:hidden;
 }
-
-/* =====================================================
-   HEADER
-===================================================== */
 
 header{
-    height:50px;
-    background:#071a2f;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-weight:bold;
-    font-size:18px;
-    border-bottom:1px solid #123c55;
-    position:relative;
-    z-index:2000;
+ height:50px;
+ background:#071a2f;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:15px;
+ font-size:17px;
+ font-weight:bold;
+ border-bottom:1px solid #123c55;
+ position:relative;
+ z-index:2000;
 }
 
-/* =====================================================
-   MAP
-===================================================== */
+#headerClock{
+ position:absolute;
+ right:15px;
+ font-size:14px;
+ color:#fff;
+}
 
 #map{
-    position:absolute;
-    top:50px;
-    left:0;
-    right:0;
-    bottom:0;
-    width:100%;
-    height:calc(100vh - 50px);
+ position:absolute;
+ top:50px;
+ left:0;
+ right:0;
+ bottom:0;
+ z-index:1;
 }
-
-/* =====================================================
-   사고 건수
-===================================================== */
 
 #accidentCount{
-    position:absolute;
-    top:65px;
-    left:50%;
-    transform:translateX(-50%);
-    z-index:1500;
-    padding:10px 20px;
-    background:rgba(0,0,0,.90);
-    color:#00ff9d;
-    border:2px solid #00ff9d;
-    border-radius:8px;
-    font-family:monospace;
-    font-size:17px;
-    font-weight:bold;
-    box-shadow:0 0 12px rgba(0,255,157,.6);
-    white-space:nowrap;
-    pointer-events:none;
+ position:absolute;
+ top:65px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:1500;
+ padding:10px 20px;
+ background:rgba(0,0,0,.9);
+ color:#00ff9d;
+ border:2px solid #00ff9d;
+ border-radius:8px;
+ font-size:16px;
+ font-weight:bold;
+ white-space:nowrap;
+ pointer-events:none;
+ box-shadow:0 0 12px rgba(0,255,157,.5);
 }
-
-/* =====================================================
-   좌표
-===================================================== */
 
 .mouse-coords{
-    background:rgba(0,0,0,.88);
-    color:#00ff9d;
-    border:1px solid #00ff9d;
-    border-radius:5px;
-    padding:6px 10px;
-    font-size:12px;
-    font-family:monospace;
-    box-shadow:0 0 8px #00ff9d;
+ background:rgba(0,0,0,.9);
+ color:#00ff9d;
+ border:1px solid #00ff9d;
+ border-radius:5px;
+ padding:6px 10px;
+ font-size:12px;
 }
 
-/* =====================================================
-   팝업
-===================================================== */
-
 .leaflet-popup-content-wrapper{
-    background:#fff !important;
-    color:#111 !important;
-    border-radius:8px;
+ background:#fff!important;
+ color:#111!important;
+ border-radius:8px;
 }
 
 .leaflet-popup-content{
-    color:#111 !important;
-    font-family:
-        Arial,
-        "Malgun Gothic",
-        sans-serif !important;
-    font-size:14px;
-    line-height:1.55;
-    margin:14px !important;
+ color:#111!important;
+ font-family:Arial,"Malgun Gothic",sans-serif!important;
+ font-size:13px;
+ line-height:1.6;
 }
 
-.leaflet-popup-tip{
-    background:#fff !important;
-}
-
-.accident-popup{
-    min-width:270px;
-    color:#111 !important;
-    background:#fff !important;
-}
-
-.accident-popup *{
-    color:#111;
-}
-
+.accident-popup{min-width:230px;color:#111}
 .popup-title{
-    font-size:17px;
-    font-weight:bold;
-    color:#b00000 !important;
-    margin-bottom:8px;
+ color:#b00000;
+ font-size:16px;
+ font-weight:bold;
+ margin-bottom:8px;
 }
-
 .popup-status{
-    display:inline-block;
-    padding:4px 9px;
-    border-radius:5px;
-    color:#fff !important;
-    font-weight:bold;
-    margin-bottom:8px;
+ display:inline-block;
+ color:white;
+ padding:4px 9px;
+ border-radius:5px;
+ font-weight:bold;
+ margin-bottom:8px;
 }
-
-.popup-received{
-    background:#d50000;
-}
-
-.popup-arrived{
-    background:#ef6c00;
-}
-
-.popup-done{
-    background:#666;
-}
-
-.popup-row{
-    margin-top:5px;
-}
-
-.popup-label{
-    font-weight:bold;
-    color:#333 !important;
-}
-
-.popup-value{
-    color:#111 !important;
-    word-break:break-word;
-}
-
+.popup-row{margin-top:5px}
+.popup-label{font-weight:bold}
+.popup-value{word-break:break-word}
 .transmission-number{
-    display:inline-block;
-    color:#0057b8 !important;
-    font-weight:bold;
-    font-size:15px;
-    background:#eef6ff;
-    border-radius:4px;
-    padding:2px 5px;
+ color:#0057b8;
+ font-weight:bold;
+ background:#eef6ff;
+ padding:2px 5px;
 }
-
 .popup-buttons{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:6px;
-    margin-top:12px;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:6px;
+ margin-top:12px;
 }
-
 .popup-button{
-    display:block;
-    width:100%;
-    padding:8px 5px;
-    border:none;
-    border-radius:5px;
-    text-align:center;
-    text-decoration:none;
-    cursor:pointer;
-    font-size:13px;
-    font-weight:bold;
-    color:#fff !important;
+ padding:8px 4px;
+ border:0;
+ border-radius:5px;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
 }
+.arrive-button{background:#ef6c00}
+.complete-button{background:#2e7d32}
+.map-button{background:#1769aa}
 
-.call-button{
-    background:#700000;
+#statusBar{
+ position:absolute;
+ left:10px;
+ top:58px;
+ z-index:1500;
+ background:rgba(0,0,0,.85);
+ padding:7px;
+ border-radius:5px;
+ font-size:11px;
+ pointer-events:none;
 }
-
-.map-button{
-    background:#1769aa;
-}
-
-.share-button{
-    background:#555;
-}
-
-.arrive-button{
-    background:#ef6c00;
-}
-
-.complete-button{
-    background:#2e7d32;
-}
-
-.status-message{
-    margin-top:8px;
-    padding:7px;
-    background:#eee;
-    border-radius:4px;
-    color:#333 !important;
-    font-size:12px;
-}
-
-/* =====================================================
-   Leaflet Layer Control
-===================================================== */
-
-.leaflet-control-layers{
-    z-index:1600 !important;
-    font-family:
-        Arial,
-        "Malgun Gothic",
-        sans-serif;
-}
-
-.leaflet-control-layers-expanded{
-    background:rgba(255,255,255,.96);
-}
-
-/* =====================================================
-   AI BUTTON
-===================================================== */
 
 #aiSearchButton{
-    position:absolute;
-    right:15px;
-    bottom:20px;
-    z-index:1800;
-    background:#071a2f;
-    color:#00ff9d;
-    border:2px solid #00ff9d;
-    border-radius:8px;
-    padding:10px 15px;
-    font-family:monospace;
-    font-size:14px;
-    font-weight:bold;
-    cursor:pointer;
-    box-shadow:0 0 12px rgba(0,255,157,.45);
+ position:absolute;
+ right:15px;
+ bottom:20px;
+ z-index:1800;
+ background:#071a2f;
+ color:#00ff9d;
+ border:2px solid #00ff9d;
+ border-radius:8px;
+ padding:11px 15px;
+ font-family:monospace;
+ font-weight:bold;
+ cursor:pointer;
+ box-shadow:0 0 12px rgba(0,255,157,.45);
 }
-
-#aiSearchButton:hover{
-    background:#0b3048;
-    box-shadow:0 0 18px rgba(0,255,157,.75);
-}
-
-/* =====================================================
-   AI PANEL
-===================================================== */
 
 #aiSearchPanel{
-    display:none;
-    position:absolute;
-    right:15px;
-    bottom:70px;
-    width:410px;
-    max-width:calc(100vw - 30px);
-    max-height:calc(100vh - 100px);
-    z-index:1900;
-    background:rgba(3,12,25,.97);
-    border:2px solid #00ff9d;
-    border-radius:10px;
-    color:#00ff9d;
-    font-family:monospace;
-    box-shadow:0 0 25px rgba(0,255,157,.35);
+ display:none;
+ position:absolute;
+ right:15px;
+ bottom:70px;
+ width:410px;
+ max-width:calc(100vw - 30px);
+ max-height:calc(100vh - 100px);
+ overflow:hidden;
+ z-index:1900;
+ background:rgba(3,12,25,.98);
+ border:2px solid #00ff9d;
+ border-radius:10px;
+ box-shadow:0 0 25px rgba(0,255,157,.35);
 }
 
 .ai-header{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding:12px 14px;
-    background:#071a2f;
-    border-bottom:1px solid #14506a;
-    font-weight:bold;
-}
-
-.ai-header-title{
-    display:flex;
-    align-items:center;
-    gap:6px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:12px;
+ background:#071a2f;
+ border-bottom:1px solid #14506a;
+ font-weight:bold;
 }
 
 .ai-header-sub{
-    color:#6abf9d;
-    font-size:10px;
-    font-weight:normal;
+ display:block;
+ color:#6abf9d;
+ font-size:10px;
+ font-weight:normal;
+ margin-top:4px;
 }
 
 .ai-header button{
-    border:none;
-    background:none;
-    color:#00ff9d;
-    font-size:18px;
-    cursor:pointer;
+ background:none;
+ border:0;
+ color:#00ff9d;
+ font-size:20px;
+ cursor:pointer;
 }
 
 .ai-body{
-    padding:14px;
-    overflow-y:auto;
-    max-height:calc(100vh - 150px);
+ padding:14px;
+ overflow-y:auto;
+ max-height:calc(100vh - 160px);
 }
 
 .ai-description{
-    color:#9fffd5;
-    font-size:12px;
-    line-height:1.5;
-    margin-bottom:10px;
+ color:#9fffd5;
+ font-size:12px;
+ line-height:1.6;
+ margin-bottom:10px;
 }
 
 .ai-input-row{
-    display:flex;
-    gap:6px;
+ display:flex;
+ gap:6px;
 }
 
 #aiQuestion{
-    flex:1;
-    min-width:0;
-    background:#020913;
-    color:#fff;
-    border:1px solid #00ff9d;
-    border-radius:6px;
-    padding:10px;
-    font-family:monospace;
-    outline:none;
+ flex:1;
+ min-width:0;
+ background:#020913;
+ color:#fff;
+ border:1px solid #00ff9d;
+ border-radius:6px;
+ padding:10px;
+ font-family:monospace;
 }
 
-.ai-input-row button{
-    background:#00a86b;
-    color:#fff;
-    border:none;
-    border-radius:6px;
-    padding:0 14px;
-    font-weight:bold;
-    cursor:pointer;
+#aiAskButton{
+ background:#00a86b;
+ color:white;
+ border:0;
+ border-radius:6px;
+ padding:0 14px;
+ font-weight:bold;
+ cursor:pointer;
 }
 
 .ai-examples{
-    display:flex;
-    flex-wrap:wrap;
-    gap:5px;
-    margin-top:9px;
+ display:flex;
+ flex-wrap:wrap;
+ gap:5px;
+ margin-top:9px;
 }
 
 .ai-examples button{
-    background:#10283a;
-    color:#8fffd2;
-    border:1px solid #246078;
-    border-radius:5px;
-    padding:5px 7px;
-    font-size:11px;
-    cursor:pointer;
+ background:#10283a;
+ color:#8fffd2;
+ border:1px solid #246078;
+ border-radius:5px;
+ padding:6px;
+ font-size:11px;
+ cursor:pointer;
 }
 
 .ai-result{
-    margin-top:12px;
-    min-height:90px;
-    max-height:380px;
-    overflow-y:auto;
-    background:#020913;
-    border:1px solid #123c55;
-    border-radius:6px;
-    padding:10px;
-    color:#d7fff0;
-    font-size:13px;
-    line-height:1.6;
-}
-
-.ai-result-title{
-    color:#00ff9d;
-    font-size:15px;
-    font-weight:bold;
-    margin-bottom:8px;
-}
-
-.ai-result-item{
-    padding:9px;
-    margin-top:7px;
-    background:#071a2f;
-    border-left:3px solid #ff3333;
-    border-radius:4px;
-    cursor:pointer;
-}
-
-.ai-result-item.arrived{
-    border-left-color:#ff9800;
-}
-
-.ai-result-item.done{
-    border-left-color:#777;
+ margin-top:12px;
+ min-height:90px;
+ max-height:380px;
+ overflow-y:auto;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ background:#020913;
+ border:1px solid #123c55;
+ border-radius:6px;
+ padding:10px;
+ color:#d7fff0;
+ font-size:13px;
+ line-height:1.6;
 }
 
 .ai-help{
-    margin-top:10px;
-    padding:8px;
-    background:#071a2f;
-    border-radius:5px;
-    color:#7fbfa7;
-    font-size:11px;
-    line-height:1.6;
-}
-
-.ai-loading{
-    color:#00ff9d;
-    animation:aiBlink 1s infinite;
-}
-
-@keyframes aiBlink{
-    50%{
-        opacity:.35;
-    }
+ margin-top:10px;
+ padding:8px;
+ background:#071a2f;
+ border-radius:5px;
+ color:#7fbfa7;
+ font-size:11px;
+ line-height:1.7;
 }
 
 @media(max-width:768px){
-
-    #accidentCount{
-        top:auto;
-        bottom:20px;
-        font-size:14px;
-        padding:8px 12px;
-    }
-
-    #aiSearchButton{
-        right:10px;
-        bottom:15px;
-        padding:8px 10px;
-        font-size:12px;
-    }
-
-    #aiSearchPanel{
-        left:10px;
-        right:10px;
-        bottom:60px;
-        width:auto;
-    }
-
-    .accident-popup{
-        min-width:240px;
-    }
-
-    .leaflet-popup-content{
-        font-size:13px;
-        margin:11px !important;
-    }
-
+ header{font-size:13px;justify-content:flex-start;padding-left:10px}
+ #headerClock{font-size:11px}
+ #accidentCount{
+  top:auto;bottom:20px;
+  font-size:13px;padding:8px 12px;
+ }
+ #aiSearchButton{
+  right:10px;bottom:15px;
+  padding:8px 10px;font-size:12px;
+ }
+ #aiSearchPanel{
+  left:10px;right:10px;bottom:60px;width:auto;
+ }
+ #statusBar{font-size:10px}
 }
-
 </style>
-
 </head>
-
 
 <body>
 
 <header>
-  🛰 SEARCH & RESCUE AI Ver3.0
-  <span id="headerClock">00:00:00</span>
+ 🛰 SEARCH & RESCUE AI Ver3.0
+ <span id="headerClock">00:00:00</span>
 </header>
 
-<div id="accidentCount">
-    🆘 사고정보 0건
-</div>
+<div id="accidentCount">🆘 사고정보 0건</div>
 
+<div id="statusBar">
+ <div id="firebaseStatus">⚪ API 대기 중</div>
+ <div id="geminiStatus">⚪ Gemini 대기 중</div>
+</div>
 
 <div id="map"></div>
 
+<button id="gpsButton"
+ style="position:absolute;left:15px;bottom:20px;z-index:1800;
+ background:#071a2f;color:#00ff9d;border:1px solid #00ff9d;
+ border-radius:7px;padding:10px;cursor:pointer;">
+ 📍 내 위치
+</button>
+
+<button id="refreshButton"
+ style="position:absolute;left:15px;bottom:65px;z-index:1800;
+ background:#071a2f;color:#00ff9d;border:1px solid #00ff9d;
+ border-radius:7px;padding:10px;cursor:pointer;">
+ 🔄 사고 새로고침
+</button>
+
+<button id="aiSearchButton">
+ 🧠 구조대 AI 검색
+</button>
 
 <div id="aiSearchPanel">
 
-    <div class="ai-header">
+ <div class="ai-header">
+  <div>
+   🧠 구조대 AI 검색
+   <span class="ai-header-sub">
+    LOCAL SEARCH / GEMINI AI
+   </span>
+  </div>
+  <button id="aiCloseButton">✕</button>
+ </div>
 
-        <div class="ai-header-title">
+ <div class="ai-body">
 
-            <span>
-                🧠 구조대 AI 검색
-            </span>
+  <div class="ai-description">
+   사고정보를 자연어로 검색하고 분석합니다.<br>
+   현재 사고 데이터는 Google Apps Script API에서 조회합니다.
+  </div>
 
-            <span class="ai-header-sub">
-                LOCAL / API 없음
-            </span>
+  <div class="ai-input-row">
+   <input id="aiQuestion"
+    type="text"
+    placeholder="예: 10분 이상 미처리 사고 찾아줘"
+    autocomplete="off">
 
-        </div>
+   <button id="aiAskButton">검색</button>
+  </div>
 
-        <button
-            type="button"
-            onclick="closeAISearch()"
-        >
-            ✕
-        </button>
+  <div class="ai-examples">
+   <button data-question="현재 사고 몇 건이야?">현재 사고</button>
+   <button data-question="10분 이상 미처리 사고 찾아줘">10분 이상</button>
+   <button data-question="접수 사고 보여줘">접수</button>
+   <button data-question="현장도착 사고 보여줘">현장도착</button>
+   <button data-question="완료 사고 보여줘">완료</button>
+   <button data-question="가장 오래된 사고 보여줘">오래된 사고</button>
+   <button data-question="전송번호 TX-001 찾아줘">전송번호</button>
+   <button data-question="지도에 표시된 사고 보여줘">지도 범위</button>
+  </div>
 
-    </div>
+  <div id="aiResult" class="ai-result">
+   질문을 입력해주세요.
+  </div>
 
+  <div class="ai-help">
+   검색 예시<br>
+   • 장불재 사고 보여줘<br>
+   • 실족 사고 찾아줘<br>
+   • 현장도착 사고 몇 건이야?<br>
+   • 가장 오래된 사고 보여줘<br>
+   • 최근 사고 보여줘<br>
+   • 전송번호 TX-001 찾아줘
+  </div>
 
-    <div class="ai-body">
-
-        <div class="ai-description">
-
-            사고정보를 자연어로 검색하세요.<br>
-
-            현재 사고 데이터는 브라우저에서
-            직접 검색됩니다.
-
-        </div>
-
-
-        <div class="ai-input-row">
-
-            <input
-                id="aiQuestion"
-                type="text"
-                placeholder="예: 전송번호 TX-001 찾아줘"
-                autocomplete="off"
-            >
-
-            <button
-                type="button"
-                onclick="askLocalAI()"
-            >
-                검색
-            </button>
-
-        </div>
-
-
-        <div class="ai-examples">
-
-            <button
-                onclick="setAIQuestion('현재 사고 몇 건이야?')"
-            >
-                현재 사고
-            </button>
-
-            <button
-                onclick="setAIQuestion('10분 이상 미처리 사고 찾아줘')"
-            >
-                10분 이상
-            </button>
-
-            <button
-                onclick="setAIQuestion('접수 사고 보여줘')"
-            >
-                접수
-            </button>
-
-            <button
-                onclick="setAIQuestion('현장도착 사고 보여줘')"
-            >
-                현장도착
-            </button>
-
-            <button
-                onclick="setAIQuestion('완료 사고 보여줘')"
-            >
-                완료
-            </button>
-
-            <button
-                onclick="setAIQuestion('가장 오래된 사고 보여줘')"
-            >
-                오래된 사고
-            </button>
-
-            <button
-                onclick="setAIQuestion('전송번호 찾아줘')"
-            >
-                전송번호
-            </button>
-
-        </div>
-
-
-        <div
-            id="aiResult"
-            class="ai-result"
-        >
-            질문을 입력해주세요.
-        </div>
-
-
-        <div class="ai-help">
-
-            예시:
-            <br>
-            • 10분 이상 미처리 사고 찾아줘
-            <br>
-            • 장불재 사고 보여줘
-            <br>
-            • 실족 사고 찾아줘
-            <br>
-            • 현장도착 사고 몇 건이야?
-            <br>
-            • 가장 오래된 사고 보여줘
-            <br>
-            • 최근 사고 보여줘
-            <br>
-            • 전송번호 TX-001 찾아줘
-
-        </div>
-
-    </div>
-
+ </div>
 </div>
-
-
-<audio
-    id="alertSound"
-    preload="auto"
->
-    <source
-        src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"
-        type="audio/ogg"
-    >
-</audio>
-
-
-
-<script>
-(function () {
-  "use strict";
-
-  if (window.RescueMap) return;
-
-  const mapElement = document.getElementById("map");
-
-  if (!mapElement || typeof L === "undefined") {
-    console.error("Leaflet 또는 지도 요소를 찾을 수 없습니다.");
-    return;
-  }
-
-  const DEFAULT_CENTER = [35.1145, 126.9882];
-
-  const map = L.map("map", {
-    center: DEFAULT_CENTER,
-    zoom: 11,
-    zoomControl: true,
-    preferCanvas: true
-  });
-
-  // 일반지도
-  const normalMap = L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
-    }
-  );
-
-  // 지형도
-  const terrainMap = L.tileLayer(
-    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    {
-      attribution: "Map data: OpenStreetMap contributors, SRTM",
-      maxZoom: 17
-    }
-  );
-
-  // 위성지도
-  const satelliteMap = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {
-      attribution: "&copy; Esri",
-      maxZoom: 19
-    }
-  );
-
-  // 하이브리드
-  const hybridMap = L.layerGroup([
-    satelliteMap,
-    L.tileLayer(
-      "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-      {
-        attribution: "Labels &copy; Esri",
-        maxZoom: 19
-      }
-    )
-  ]);
-
-  normalMap.addTo(map);
-
-  L.control.layers({
-    "🗺 일반지도": normalMap,
-    "⛰ 지형도": terrainMap,
-    "🛰 위성지도": satelliteMap,
-    "🌏 하이브리드": hybridMap
-  }, null, {
-    position: "bottomright",
-    collapsed: false
-  }).addTo(map);
-
-  map.setView(DEFAULT_CENTER, 11);
-
-  // 사고 마커 그룹
-  const accidentLayer = L.layerGroup().addTo(map);
-
-  // 현재 위치 마커
-  let userMarker = null;
-
-  // 좌표 표시
-  const coordinateControl = L.control({
-    position: "bottomleft"
-  });
-
-  coordinateControl.onAdd = function () {
-    const div = L.DomUtil.create("div", "mouse-coords");
-    div.textContent = "LAT: -- / LNG: --";
-    this.element = div;
-    return div;
-  };
-
-  coordinateControl.addTo(map);
-
-  function updateCoordinates(latlng) {
-    coordinateControl.element.textContent =
-      "LAT: " + latlng.lat.toFixed(6) +
-      " / LNG: " + latlng.lng.toFixed(6);
-  }
-
-  map.on("mousemove", function (event) {
-    updateCoordinates(event.latlng);
-  });
-
-  map.on("click", function (event) {
-    updateCoordinates(event.latlng);
-  });
-
-  // HTML 안전 처리
-  function escapeHTML(value) {
-    return String(value ?? "").replace(
-      /[&<>"']/g,
-      char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-      })[char]
-    );
-  }
-
-  // 상태 색상
-  function getStatusColor(status) {
-    const value = String(status || "").toLowerCase();
-
-    if (
-      value.includes("완료") ||
-      value.includes("done") ||
-      value.includes("complete")
-    ) return "#777777";
-
-    if (
-      value.includes("도착") ||
-      value.includes("arrived")
-    ) return "#ef6c00";
-
-    return "#e00000";
-  }
-
-  // 사고 마커 생성
-  function createAccidentMarker(accident) {
-    const lat = Number(accident.lat);
-    const lng = Number(accident.lng);
-
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      Math.abs(lat) > 90 ||
-      Math.abs(lng) > 180
-    ) return null;
-
-    const color = getStatusColor(accident.status);
-
-    const icon = L.divIcon({
-      className: "rescue-marker",
-      html:
-        '<div style="' +
-        'width:18px;height:18px;' +
-        'background:' + color + ';' +
-        'border:3px solid white;' +
-        'border-radius:50%;' +
-        'box-shadow:0 0 10px ' + color + ';' +
-        '"></div>',
-      iconSize: [18, 18],
-      iconAnchor: [9, 9]
-    });
-
-    const marker = L.marker([lat, lng], {
-      icon
-    });
-
-    const popupHTML = `
-      <div class="accident-popup">
-        <div class="popup-title">
-          🚨 ${escapeHTML(accident.title || accident.type || "사고 정보")}
-        </div>
-
-        <div class="popup-status"
-             style="background:${color}">
-          ${escapeHTML(accident.status || "접수")}
-        </div>
-
-        <div class="popup-row">
-          <span class="popup-label">사고번호:</span>
-          <span class="popup-value">
-            ${escapeHTML(accident.accidentNumber || accident.id || "-")}
-          </span>
-        </div>
-
-        <div class="popup-row">
-          <span class="popup-label">전송번호:</span>
-          <span class="transmission-number">
-            ${escapeHTML(accident.transmissionNumber || "-")}
-          </span>
-        </div>
-
-        <div class="popup-row">
-          <span class="popup-label">주소:</span>
-          <span class="popup-value">
-            ${escapeHTML(accident.address || "위치 정보 없음")}
-          </span>
-        </div>
-
-        <div class="popup-row">
-          <span class="popup-label">좌표:</span>
-          ${lat.toFixed(6)}, ${lng.toFixed(6)}
-        </div>
-      </div>
-    `;
-
-    marker.bindPopup(popupHTML);
-
-    return marker;
-  }
-
-  // 전체 사고 마커 갱신
-  function renderAccidents(accidents) {
-    if (!Array.isArray(accidents)) return;
-
-    accidentLayer.clearLayers();
-
-    accidents.forEach(accident => {
-      const marker = createAccidentMarker(accident);
-
-      if (marker) {
-        marker.addTo(accidentLayer);
-      }
-    });
-  }
-
-  // 사고 위치 이동
-  function moveToAccident(accident) {
-    if (!accident) return;
-
-    const lat = Number(accident.lat);
-    const lng = Number(accident.lng);
-
-    if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lng) ||
-      Math.abs(lat) > 90 ||
-      Math.abs(lng) > 180
-    ) return;
-
-    map.flyTo([lat, lng], 15, {
-      animate: true,
-      duration: 1
-    });
-  }
-
-  // GPS
-  function locateUser() {
-    if (!navigator.geolocation) {
-      alert("이 브라우저는 GPS를 지원하지 않습니다.");
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      function (position) {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-
-        map.flyTo([lat, lng], 15);
-
-        if (userMarker) {
-          map.removeLayer(userMarker);
-        }
-
-        userMarker = L.circleMarker([lat, lng], {
-          radius: 9,
-          color: "#ffffff",
-          weight: 3,
-          fillColor: "#008cff",
-          fillOpacity: 1
-        }).addTo(map);
-
-        userMarker
-          .bindPopup("📍 현재 내 위치")
-          .openPopup();
-      },
-
-      function (error) {
-        const messages = {
-          1: "위치 권한이 거부되었습니다.",
-          2: "현재 위치를 확인할 수 없습니다.",
-          3: "GPS 응답 시간이 초과되었습니다."
-        };
-
-        alert(messages[error.code] || "GPS 확인 실패");
-      },
-
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 10000
-      }
-    );
-  }
-
-  // 외부 모듈 API
-  window.RescueMap = {
-    map,
-    accidentLayer,
-    renderAccidents,
-    moveToAccident,
-    locateUser,
-    escapeHTML
-  };
-
-  window.addEventListener("resize", function () {
-    map.invalidateSize();
-  });
-
-  setTimeout(() => map.invalidateSize(), 300);
-
-  console.log("RESCUE MAP 초기화 완료");
-
-})();
-</script>
-
-
-<script>
-(function () {
-  "use strict";
-
-  if (window.RescueFirebase) return;
-
-  const ACCIDENT_API_URL =
-    "https://script.google.com/macros/s/AKfycbwUbacHm34YkWh--zL_e590P6h4S5wQo3iF8tCVZu71ZaTunTwdZ1TMLVqkyuHu-izW/exec";
-
-  let accidents = [];
-  let connected = false;
-  let loading = false;
-  let timer = null;
-
-  const statusElement =
-    document.getElementById("firebaseStatus");
-
-  function setStatus(message, color) {
-    if (!statusElement) return;
-
-    statusElement.textContent = message;
-    statusElement.style.color = color;
-  }
-
-  // 필드명 자동 인식
-  function readField(item, names) {
-    if (!item) return "";
-
-    const normalize = value =>
-      String(value ?? "")
-        .replace(/^\uFEFF/, "")
-        .replace(/[\s_\-.:]/g, "")
-        .toLowerCase();
-
-    for (const name of names) {
-      const key = Object.keys(item).find(
-        k => normalize(k) === normalize(name)
-      );
-
-      if (
-        key !== undefined &&
-        item[key] != null &&
-        String(item[key]).trim() !== ""
-      ) {
-        return item[key];
-      }
-    }
-
-    return "";
-  }
-
-  // 상태 통일
-  function normalizeStatus(status) {
-    const value = String(status || "")
-      .trim()
-      .toLowerCase();
-
-    if (
-      value.includes("완료") ||
-      value.includes("done") ||
-      value.includes("complete")
-    ) return "완료";
-
-    if (
-      value.includes("도착") ||
-      value.includes("arrived")
-    ) return "현장도착";
-
-    return "접수";
-  }
-
-  // 사고 데이터 표준화
-  function normalizeAccident(item, index) {
-    item = item || {};
-
-    const lat = Number(readField(item, [
-      "lat", "latitude", "위도"
-    ]));
-
-    const lng = Number(readField(item, [
-      "lng", "lon", "longitude", "경도"
-    ]));
-
-    const id = readField(item, [
-      "id",
-      "사고번호",
-      "accidentNumber",
-      "accident_number",
-      "caseId"
-    ]) || index;
-
-    const transmission = readField(item, [
-      "transmissionNumber",
-      "transmission_number",
-      "전송번호",
-      "전송 번호",
-      "전송ID",
-      "전송코드"
-    ]);
-
-    const type = readField(item, [
-      "type",
-      "accidentType",
-      "accident_type",
-      "신고유형",
-      "유형"
-    ]);
-
-    const status = readField(item, [
-      "status",
-      "state",
-      "상태",
-      "처리상태"
-    ]);
-
-    const address = readField(item, [
-      "address",
-      "주소",
-      "locationName",
-      "location_name",
-      "장소"
-    ]);
-
-    const startTime = readField(item, [
-      "startTime",
-      "createdAt",
-      "created_at",
-      "timestamp",
-      "접수시간"
-    ]);
-
-    return {
-      ...item,
-
-      id: String(id),
-      accidentNumber: String(id),
-
-      transmissionNumber: String(transmission || ""),
-
-      title: String(type || "사고 정보"),
-      type: String(type || "기타"),
-
-      status: normalizeStatus(status),
-
-      lat,
-      lng,
-
-      address: String(address || "위치 정보 없음"),
-
-      startTime: String(startTime || "")
-    };
-  }
-
-  // API 응답 배열 추출
-  function extractAccidentArray(result) {
-    if (Array.isArray(result)) return result;
-
-    if (!result || typeof result !== "object") {
-      throw new Error("API 응답 형식 오류");
-    }
-
-    if (result.success === false) {
-      throw new Error(
-        result.message || result.error || "Google API 오류"
-      );
-    }
-
-    const keys = [
-      "data",
-      "accidents",
-      "records",
-      "result",
-      "values",
-      "items",
-      "rows",
-      "list",
-      "response",
-      "payload",
-      "body"
-    ];
-
-    for (const key of keys) {
-      if (result[key] !== undefined) {
-        return extractAccidentArray(result[key]);
-      }
-    }
-
-    throw new Error("사고 배열을 찾을 수 없습니다.");
-  }
-
-  // 통계 갱신
-  function updateStatistics(list) {
-    const stats = {
-      statTotal: list.length,
-
-      statReceived: list.filter(
-        item => normalizeStatus(item.status) === "접수"
-      ).length,
-
-      statArrived: list.filter(
-        item => normalizeStatus(item.status) === "현장도착"
-      ).length,
-
-      statDone: list.filter(
-        item => normalizeStatus(item.status) === "완료"
-      ).length
-    };
-
-    Object.entries(stats).forEach(([id, value]) => {
-      const element = document.getElementById(id);
-
-      if (element) {
-        element.textContent = value;
-      }
-    });
-  }
-
-  // 사고 데이터 조회
-  async function fetchAccidents() {
-    if (loading) return accidents;
-
-    loading = true;
-
-    try {
-      setStatus(
-        "🟡 Google API 데이터 조회 중...",
-        "#ffbf47"
-      );
-
-      const url =
-        ACCIDENT_API_URL +
-        "?action=list&t=" +
-        Date.now();
-
-      const response = await fetch(url, {
-        method: "GET",
-        cache: "no-store"
-      });
-
-      if (!response.ok) {
-        throw new Error("HTTP 오류: " + response.status);
-      }
-
-      const result = await response.json();
-
-      const raw = extractAccidentArray(result);
-
-      accidents = raw.map((item, index) =>
-        normalizeAccident(item, index + 1)
-      );
-
-      window.RescueAccidents = accidents;
-
-      if (window.RescueMap) {
-        window.RescueMap.renderAccidents(accidents);
-      }
-
-      updateStatistics(accidents);
-
-      connected = true;
-
-      setStatus(
-        "🟢 Google Apps Script API 연결 정상",
-        "#00ff9d"
-      );
-
-      console.log("사고 데이터 수신:", accidents.length);
-
-      return accidents;
-
-    } catch (error) {
-      connected = false;
-
-      setStatus(
-        "🔴 Google API 조회 실패",
-        "#ff5555"
-      );
-
-      console.error("사고 조회 오류:", error);
-
-      return accidents;
-
-    } finally {
-      loading = false;
-    }
-  }
-
-  // 사고 상태 변경
-  // 실제 서버에서 해당 action을 지원해야 합니다.
-  async function updateAccidentStatus(id, status) {
-    const normalized = normalizeStatus(status);
-
-    const actions = {
-      "현장도착": "complete",
-      "완료": "finish"
-    };
-
-    const action = actions[normalized];
-
-    if (!action) {
-      throw new Error("지원하지 않는 상태입니다.");
-    }
-
-    const confirmed = confirm(
-      String(id) +
-      " 사고의 상태를 " +
-      normalized +
-      "으로 변경하시겠습니까?"
-    );
-
-    if (!confirmed) return false;
-
-    const response = await fetch(ACCIDENT_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify({
-        action,
-        id: String(id)
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error("상태 변경 HTTP 오류");
-    }
-
-    const result = await response.json();
-
-    if (result.result !== "success") {
-      throw new Error(
-        result.message || "상태 변경 실패"
-      );
-    }
-
-    await fetchAccidents();
-
-    return true;
-  }
-
-  // 자동 연결
-  function connect() {
-    fetchAccidents();
-
-    if (timer) clearInterval(timer);
-
-    timer = setInterval(fetchAccidents, 30000);
-
-    return true;
-  }
-
-  window.RescueFirebase = {
-    connect,
-
-    getAccidents: () => accidents.slice(),
-
-    getAccident: async id =>
-      accidents.find(
-        item => String(item.id) === String(id)
-      ) || null,
-
-    updateAccidentStatus,
-
-    isConnected: () => connected,
-
-    refresh: fetchAccidents,
-
-    disconnect() {
-      if (timer) {
-        clearInterval(timer);
-        timer = null;
-      }
-
-      connected = false;
-
-      setStatus("⚪ API 연결 종료", "#aaaaaa");
-    }
-  };
-
-  connect();
-
-})();
-</script>
-
-
-<script type="module">
-
-import {
-  getApps,
-  initializeApp
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-
-import {
-  initializeAppCheck,
-  ReCaptchaEnterpriseProvider
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app-check.js";
-
-import {
-  getAI,
-  getGenerativeModel,
-  GoogleAIBackend
-} from "https://www.gstatic.com/firebasejs/12.10.0/firebase-ai.js";
-
-(async function () {
-  "use strict";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyBDyJzehF8WKnfj4x32bpfeRhwyYlYOR8",
-    authDomain: "search-rescue-ai.firebaseapp.com",
-    projectId: "search-rescue-ai",
-    storageBucket: "search-rescue-ai.firebasestorage.app",
-    messagingSenderId: "740361957385",
-    appId: "1:740361957385:web:aaa2dbee711bc8c3c488d8",
-    measurementId: "G-5NQMKZZWEL"
-  };
-
-  const RECAPTCHA_SITE_KEY =
-    "6Ldo7UguAAAAAJdPT79BXFjW7I5FA-xJqRYM9JkQ";
-
-  const statusElement =
-    document.getElementById("geminiStatus");
-
-  const panel =
-    document.getElementById("aiSearchPanel");
-
-  const openButton =
-    document.getElementById("aiSearchButton");
-
-  const closeButton =
-    document.getElementById("aiCloseButton");
-
-  const askButton =
-    document.getElementById("aiAskButton");
-
-  const questionInput =
-    document.getElementById("aiQuestion");
-
-  const resultElement =
-    document.getElementById("aiResult");
-
-  let model = null;
-  let aiReady = false;
-  let busy = false;
-
-  function setStatus(message, color) {
-    if (!statusElement) return;
-
-    statusElement.textContent = message;
-    statusElement.style.color = color;
-  }
-
-  function showResult(message) {
-    if (resultElement) {
-      resultElement.textContent = message;
-    }
-  }
-
-  // Firebase 및 Gemini 초기화
-  async function initializeGemini() {
-    try {
-      aiReady = false;
-      model = null;
-
-      setStatus(
-        "🟡 Firebase 초기화 중...",
-        "#ffbf47"
-      );
-
-      const existingApps = getApps();
-
-      const firebaseApp =
-        existingApps.find(
-          app => app.options.projectId ===
-            firebaseConfig.projectId
-        ) || initializeApp(firebaseConfig);
-
-      // App Check 중복 초기화 방지
-      let appCheck = null;
-
-      try {
-        appCheck = initializeAppCheck(firebaseApp, {
-          provider: new ReCaptchaEnterpriseProvider(
-            RECAPTCHA_SITE_KEY
-          ),
-          isTokenAutoRefreshEnabled: true
-        });
-      } catch (error) {
-        if (
-          !String(error.message).toLowerCase().includes("already")
-        ) {
-          throw error;
-        }
-
-        console.warn("App Check가 이미 초기화되어 있습니다.");
-      }
-
-      setStatus(
-        "🟡 Gemini AI 초기화 중...",
-        "#ffbf47"
-      );
-
-      const ai = getAI(firebaseApp, {
-        backend: new GoogleAIBackend()
-      });
-
-      model = getGenerativeModel(ai, {
-        model: "gemini-3.5-flash-lite",
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 2048
-        }
-      });
-
-      setStatus(
-        "🟡 Gemini 연결 테스트 중...",
-        "#ffbf47"
-      );
-
-      const response = await model.generateContent(
-        "한국어로 연결 테스트라고 짧게 답변하세요."
-      );
-
-      const answer = response.response.text();
-
-      if (!answer || !answer.trim()) {
-        throw new Error("Gemini 응답이 비어 있습니다.");
-      }
-
-      aiReady = true;
-
-      setStatus(
-        "🟢 Gemini AI 연결 정상",
-        "#00ff9d"
-      );
-
-      return true;
-
-    } catch (error) {
-      aiReady = false;
-      model = null;
-
-      console.error("Gemini 초기화 오류:", error);
-
-      setStatus(
-        "🔴 Gemini 연결 실패: " + error.message,
-        "#ff5555"
-      );
-
-      return false;
-    }
-  }
-
-  // 사고 데이터 가져오기
-  async function getAccidents() {
-    if (Array.isArray(window.RescueAccidents)) {
-      return window.RescueAccidents;
-    }
-
-    if (window.RescueFirebase) {
-      await window.RescueFirebase.refresh();
-    }
-
-    return Array.isArray(window.RescueAccidents)
-      ? window.RescueAccidents
-      : [];
-  }
-
-  // 지도 범위 내 사고
-  async function getVisibleAccidents() {
-    const all = await getAccidents();
-
-    if (!window.RescueMap?.map) return all;
-
-    const bounds =
-      window.RescueMap.map.getBounds();
-
-    return all.filter(item => {
-      const lat = Number(item.lat);
-      const lng = Number(item.lng);
-
-      return Number.isFinite(lat) &&
-        Number.isFinite(lng) &&
-        bounds.contains([lat, lng]);
-    });
-  }
-
-  // 경과 시간
-  function getAgeMinutes(item) {
-    const fields = [
-      "timestamp",
-      "createdAt",
-      "created_at",
-      "date",
-      "datetime",
-      "receivedAt",
-      "received_at",
-      "startTime"
-    ];
-
-    const field = fields.find(key => item[key]);
-
-    if (!field) return null;
-
-    const date = new Date(item[field]);
-
-    if (Number.isNaN(date.getTime())) return null;
-
-    return Math.max(
-      0,
-      Math.floor(
-        (Date.now() - date.getTime()) / 60000
-      )
-    );
-  }
-
-  function normalizeStatus(status) {
-    const value = String(status || "").toLowerCase();
-
-    if (
-      value.includes("완료") ||
-      value.includes("done") ||
-      value.includes("complete")
-    ) return "완료";
-
-    if (
-      value.includes("도착") ||
-      value.includes("arrived")
-    ) return "현장도착";
-
-    return "접수";
-  }
-
-  // 로컬 검색
-  async function localSearch(question) {
-    const q = String(question || "")
-      .toLowerCase()
-      .trim();
-
-    const all = await getAccidents();
-
-    if (
-      q.includes("사이트 기능") ||
-      q.includes("기능을 설명")
-    ) {
-      return [
-        "SEARCH & RESCUE AI Ver3.0",
-        "1. 실시간 사고 데이터 조회",
-        "2. Leaflet 사고 지도",
-        "3. GPS 위치 확인",
-        "4. 사고 상태별 통계",
-        "5. Gemini AI 사고 분석",
-        "6. 사고번호 검색",
-        "7. 전송번호 검색",
-        "8. 미처리 사고 분석",
-        "9. 지도 범위 분석"
-      ].join("\n");
-    }
-
-    if (!all.length) {
-      return "현재 조회된 사고 데이터가 없습니다.";
-    }
-
-    let filtered = all;
-
-    if (
-      q.includes("지도") ||
-      q.includes("화면에 표시")
-    ) {
-      filtered = await getVisibleAccidents();
-    }
-
-    if (
-      q.includes("접수") ||
-      q.includes("미처리")
-    ) {
-      filtered = filtered.filter(
-        item => normalizeStatus(item.status) === "접수"
-      );
-    }
-
-    if (
-      q.includes("현장도착") ||
-      q.includes("도착")
-    ) {
-      filtered = filtered.filter(
-        item => normalizeStatus(item.status) === "현장도착"
-      );
-    }
-
-    if (q.includes("완료")) {
-      filtered = filtered.filter(
-        item => normalizeStatus(item.status) === "완료"
-      );
-    }
-
-    if (
-      q.includes("10분") ||
-      q.includes("오래된") ||
-      q.includes("장시간")
-    ) {
-      filtered = filtered.filter(item => {
-        const age = getAgeMinutes(item);
-
-        return age !== null &&
-          age >= 10 &&
-          normalizeStatus(item.status) !== "완료";
-      });
-
-      filtered.sort((a, b) =>
-        (getAgeMinutes(b) || 0) -
-        (getAgeMinutes(a) || 0)
-      );
-    }
-
-    if (!filtered.length) {
-      return "검색 조건에 해당하는 사고가 없습니다.";
-    }
-
-    return [
-      "📊 로컬 사고 검색 결과",
-      "검색 건수: " + filtered.length,
-      "",
-      ...filtered.slice(0, 50).map((item, index) => {
-        const age = getAgeMinutes(item);
-
-        return [
-          (index + 1) + ". " +
-            (item.title || item.type),
-          "사고번호: " +
-            (item.accidentNumber || item.id),
-          "전송번호: " +
-            (item.transmissionNumber || "-"),
-          "상태: " +
-            normalizeStatus(item.status),
-          "주소: " +
-            (item.address || "정보 없음"),
-          "경과시간: " +
-            (age === null ? "미확인" : age + "분")
-        ].join("\n");
-      })
-    ].join("\n\n");
-  }
-
-  // Gemini 사고 분석
-  async function askGemini(question) {
-    if (!aiReady || !model) {
-      throw new Error("Gemini AI가 연결되지 않았습니다.");
-    }
-
-    const all = await getAccidents();
-
-    const isMapQuestion =
-      /지도|범위|화면에 표시/.test(question);
-
-    const selected = isMapQuestion
-      ? await getVisibleAccidents()
-      : all;
-
-    const safeData = selected.slice(0, 100).map(item => ({
-      accidentNumber: String(
-        item.accidentNumber || item.id || ""
-      ),
-      transmissionNumber: String(
-        item.transmissionNumber || ""
-      ),
-      title: String(item.title || item.type || ""),
-      status: normalizeStatus(item.status),
-      address: String(item.address || ""),
-      elapsedMinutes: getAgeMinutes(item)
-    }));
-
-    const prompt = `
-당신은 SEARCH & RESCUE AI Ver3.0의 구조대 상황분석 보조 AI입니다.
-
-사용자 질문:
-${question}
-
-현재 사고 데이터:
-${JSON.stringify(safeData)}
-
-분석 원칙:
-1. 제공된 사고 데이터만 근거로 답변합니다.
-2. 존재하지 않는 사고를 만들어내지 않습니다.
-3. 접수, 현장도착, 완료를 구분합니다.
-4. 10분 이상 미처리 사고를 별도로 표시합니다.
-5. 데이터가 없으면 데이터가 없다고 답변합니다.
-6. 현장 구조대원의 판단을 대신하지 않습니다.
-7. 위험한 구조 행동을 임의로 지시하지 않습니다.
-8. 한국어로 답변합니다.
-
-답변 형식:
-
-📊 사고 현황
-🔴 접수
-🟠 현장도착
-⚫ 완료
-⏱ 장기 미처리
-📍 주요 사고 위치
-🧠 종합 분석
-`;
-
-    const response = await model.generateContent(prompt);
-
-    const answer = response.response.text();
-
-    if (!answer || !answer.trim()) {
-      throw new Error("Gemini 응답이 비어 있습니다.");
-    }
-
-    return answer.trim();
-  }
-
-  // 질문 처리
-  async function handleQuestion(question) {
-    if (busy) return;
-
-    question = String(question || "").trim();
-
-    if (!question) {
-      showResult("질문을 입력해주세요.");
-      return;
-    }
-
-    busy = true;
-
-    if (askButton) {
-      askButton.disabled = true;
-      askButton.textContent = "분석 중...";
-    }
-
-    showResult("🧠 사고 데이터를 분석하고 있습니다...");
-
-    try {
-      const answer = await askGemini(question);
-
-      showResult(
-        "🧠 GEMINI AI 분석 결과\n\n" + answer
-      );
-
-    } catch (error) {
-      console.error("Gemini 분석 오류:", error);
-
-      try {
-        const localResult = await localSearch(question);
-
-        showResult(
-          "⚠️ Gemini AI 응답 실패\n" +
-          "로컬 검색으로 전환합니다.\n\n" +
-          "오류: " + error.message +
-          "\n\n----------------------\n\n" +
-          localResult
-        );
-
-      } catch (localError) {
-        showResult(
-          "Gemini 및 로컬 검색 오류: " +
-          localError.message
-        );
-      }
-
-    } finally {
-      busy = false;
-
-      if (askButton) {
-        askButton.disabled = false;
-        askButton.textContent = "질문";
-      }
-    }
-  }
-
-  // 패널 제어
-  function openPanel() {
-    if (!panel) return;
-
-    panel.style.display = "block";
-    questionInput?.focus();
-  }
-
-  function closePanel() {
-    if (panel) {
-      panel.style.display = "none";
-    }
-  }
-
-  openButton?.addEventListener("click", openPanel);
-
-  closeButton?.addEventListener("click", closePanel);
-
-  askButton?.addEventListener("click", () => {
-    handleQuestion(questionInput?.value);
-  });
-
-  questionInput?.addEventListener("keydown", event => {
-    if (
-      event.key === "Enter" &&
-      !event.isComposing
-    ) {
-      event.preventDefault();
-      handleQuestion(questionInput.value);
-    }
-  });
-
-  document.querySelectorAll(
-    ".ai-examples button[data-question]"
-  ).forEach(button => {
-    button.addEventListener("click", () => {
-      const question = button.dataset.question || "";
-
-      if (questionInput) {
-        questionInput.value = question;
-      }
-
-      handleQuestion(question);
-    });
-  });
-
-  // 외부 API
-  window.RescueAI = {
-    initialize: initializeGemini,
-    ask: handleQuestion,
-    localSearch,
-    open: openPanel,
-    close: closePanel,
-    isReady: () => aiReady
-  };
-
-  console.log("SEARCH & RESCUE AI Ver3.0 시작");
-
-  await initializeGemini();
-
-})();
-</script>
-
-
-<script>
-(function () {
-  "use strict";
-
-  function startRescueClock() {
-    const clock = document.getElementById("headerClock");
-
-    if (!clock) {
-      console.warn("headerClock 요소가 없습니다.");
-      return;
-    }
-
-    function updateClock() {
-      clock.textContent =
-        new Date().toLocaleTimeString("ko-KR", {
-          hour12: false,
-          timeZone: "Asia/Seoul"
-        });
-    }
-
-    updateClock();
-
-    if (window.RescueClockTimer) {
-      clearInterval(window.RescueClockTimer);
-    }
-
-    window.RescueClockTimer =
-      setInterval(updateClock, 1000);
-
-    console.log("RESCUE CLOCK 정상 작동");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      startRescueClock,
-      { once: true }
-    );
-  } else {
-    startRescueClock();
-  }
-
-})();
-</script>
-
 </body>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+(function(){
+"use strict";
+
+if(window.RescueMap) return;
+
+const DEFAULT_CENTER=[35.1145,126.9882];
+
+const map=L.map("map",{
+ center:DEFAULT_CENTER,
+ zoom:11,
+ zoomControl:true,
+ preferCanvas:true
+});
+
+const normalMap=L.tileLayer(
+ "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+ {maxZoom:19,attribution:"© OpenStreetMap"}
+);
+
+const terrainMap=L.tileLayer(
+ "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+ {maxZoom:17,attribution:"© OpenTopoMap"}
+);
+
+const satelliteMap=L.tileLayer(
+ "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+ {maxZoom:19,attribution:"© Esri"}
+);
+
+const hybridMap=L.layerGroup([
+ satelliteMap,
+ L.tileLayer(
+  "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom:19}
+ )
+]);
+
+normalMap.addTo(map);
+
+L.control.layers({
+ "🗺 일반지도":normalMap,
+ "⛰ 지형도":terrainMap,
+ "🛰 위성지도":satelliteMap,
+ "🌏 하이브리드":hybridMap
+ },null,{
+ position:"bottomright",
+ collapsed:false
+}).addTo(map);
+
+const accidentLayer=L.layerGroup().addTo(map);
+let userMarker=null;
+
+const coordinateControl=L.control({
+ position:"bottomleft"
+});
+
+coordinateControl.onAdd=function(){
+ const div=L.DomUtil.create("div","mouse-coords");
+ div.textContent="LAT: -- / LNG: --";
+ this.element=div;
+ return div;
+};
+
+coordinateControl.addTo(map);
+
+function updateCoordinates(latlng){
+ coordinateControl.element.textContent=
+ "LAT: "+latlng.lat.toFixed(6)+
+ " / LNG: "+latlng.lng.toFixed(6);
+}
+
+map.on("mousemove",e=>updateCoordinates(e.latlng));
+map.on("click",e=>updateCoordinates(e.latlng));
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#039;"
+ })[c]);
+}
+
+function normalizeStatus(status){
+ const s=String(status||"").toLowerCase();
+
+ if(s.includes("완료")||s.includes("done")||s.includes("complete"))
+  return "완료";
+
+ if(s.includes("도착")||s.includes("arrived"))
+  return "현장도착";
+
+ return "접수";
+}
+
+function getStatusColor(status){
+ const s=normalizeStatus(status);
+
+ if(s==="완료") return "#777";
+ if(s==="현장도착") return "#ef6c00";
+
+ return "#e00000";
+}
+
+function createAccidentMarker(item){
+ const lat=Number(item.lat);
+ const lng=Number(item.lng);
+
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||
+    Math.abs(lat)>90||Math.abs(lng)>180) return null;
+
+ const color=getStatusColor(item.status);
+
+ const icon=L.divIcon({
+  className:"rescue-marker",
+  html:`<div style="
+   width:18px;height:18px;
+   background:${color};
+   border:3px solid white;
+   border-radius:50%;
+   box-shadow:0 0 10px ${color};
+  "></div>`,
+  iconSize:[18,18],
+  iconAnchor:[9,9]
+ });
+
+ const marker=L.marker([lat,lng],{icon});
+
+ const popup=`
+ <div class="accident-popup">
+  <div class="popup-title">
+   🚨 ${escapeHTML(item.title||item.type||"사고 정보")}
+  </div>
+
+  <div class="popup-status" style="background:${color}">
+   ${escapeHTML(normalizeStatus(item.status))}
+  </div>
+
+  <div class="popup-row">
+   <span class="popup-label">사고번호:</span>
+   ${escapeHTML(item.accidentNumber||item.id||"-")}
+  </div>
+
+  <div class="popup-row">
+   <span class="popup-label">전송번호:</span>
+   <span class="transmission-number">
+    ${escapeHTML(item.transmissionNumber||"-")}
+   </span>
+  </div>
+
+  <div class="popup-row">
+   <span class="popup-label">주소:</span>
+   ${escapeHTML(item.address||"위치 정보 없음")}
+  </div>
+
+  <div class="popup-row">
+   <span class="popup-label">좌표:</span>
+   ${lat.toFixed(6)}, ${lng.toFixed(6)}
+  </div>
+
+  <div class="popup-buttons">
+   <button class="popup-button map-button"
+    onclick="RescueMap.moveToAccident('${escapeHTML(item.id)}')">
+    위치 이동
+   </button>
+
+   <button class="popup-button arrive-button"
+    onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','현장도착')">
+    현장도착
+   </button>
+
+   <button class="popup-button complete-button"
+    onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','완료')">
+    완료 처리
+   </button>
+  </div>
+ </div>`;
+
+ marker.bindPopup(popup);
+
+ return marker;
+}
+
+function renderAccidents(list){
+ if(!Array.isArray(list)) return;
+
+ accidentLayer.clearLayers();
+
+ list.forEach(item=>{
+  const marker=createAccidentMarker(item);
+  if(marker) marker.addTo(accidentLayer);
+ });
+}
+
+function moveToAccident(id){
+ const item=(window.RescueAccidents||[]).find(
+  a=>String(a.id)===String(id)
+ );
+
+ if(!item) return;
+
+ const lat=Number(item.lat);
+ const lng=Number(item.lng);
+
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)) return;
+
+ map.flyTo([lat,lng],15,{
+  animate:true,
+  duration:1
+ });
+
+ const marker=accidentLayer.getLayers().find(
+  m=>m.getLatLng().lat===lat&&m.getLatLng().lng===lng
+ );
+
+ if(marker) marker.openPopup();
+}
+
+function locateUser(){
+ if(!navigator.geolocation){
+  alert("이 브라우저는 GPS를 지원하지 않습니다.");
+  return;
+ }
+
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   const lat=position.coords.latitude;
+   const lng=position.coords.longitude;
+
+   map.flyTo([lat,lng],15);
+
+   if(userMarker) map.removeLayer(userMarker);
+
+   userMarker=L.circleMarker([lat,lng],{
+    radius:9,
+    color:"#fff",
+    weight:3,
+    fillColor:"#008cff",
+    fillOpacity:1
+   }).addTo(map);
+
+   userMarker.bindPopup("📍 현재 내 위치").openPopup();
+  },
+  error=>{
+   const messages={
+    1:"위치 권한이 거부되었습니다.",
+    2:"현재 위치를 확인할 수 없습니다.",
+    3:"GPS 응답 시간이 초과되었습니다."
+   };
+
+   alert(messages[error.code]||"GPS 확인 실패");
+  },
+  {
+   enableHighAccuracy:true,
+   timeout:15000,
+   maximumAge:10000
+  }
+ );
+}
+
+window.RescueMap={
+ map,
+ accidentLayer,
+ renderAccidents,
+ moveToAccident,
+ locateUser,
+ escapeHTML,
+ normalizeStatus
+};
+
+document.getElementById("gpsButton")
+ ?.addEventListener("click",locateUser);
+
+window.addEventListener("resize",()=>map.invalidateSize());
+
+setTimeout(()=>map.invalidateSize(),300);
+
+console.log("RESCUE MAP 초기화 완료");
+
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+
+if(window.RescueFirebase) return;
+
+// 실제 배포한 Google Apps Script URL 입력
+const ACCIDENT_API_URL=
+ "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+
+let accidents=[];
+let connected=false;
+let loading=false;
+let timer=null;
+
+const statusElement=
+ document.getElementById("firebaseStatus");
+
+function setStatus(message,color){
+ if(!statusElement) return;
+
+ statusElement.textContent=message;
+ statusElement.style.color=color;
+}
+
+function normalizeKey(value){
+ return String(value??"")
+  .replace(/^\uFEFF/,"")
+  .replace(/[\s_\-.:]/g,"")
+  .toLowerCase();
+}
+
+function readField(item,names){
+ if(!item) return "";
+
+ for(const name of names){
+  const key=Object.keys(item).find(
+   k=>normalizeKey(k)===normalizeKey(name)
+  );
+
+  if(key!==undefined&&item[key]!=null&&
+     String(item[key]).trim()!==""){
+   return item[key];
+  }
+ }
+
+ return "";
+}
+
+function normalizeStatus(status){
+ const value=String(status||"").trim().toLowerCase();
+
+ if(value.includes("완료")||
+    value.includes("done")||
+    value.includes("complete")){
+  return "완료";
+ }
+
+ if(value.includes("도착")||
+    value.includes("arrived")){
+  return "현장도착";
+ }
+
+ return "접수";
+}
+
+function normalizeAccident(item,index){
+ item=item||{};
+
+ const lat=Number(readField(item,[
+  "lat","latitude","위도"
+ ]));
+
+ const lng=Number(readField(item,[
+  "lng","lon","longitude","경도"
+ ]));
+
+ const id=readField(item,[
+  "id","사고번호","accidentNumber",
+  "accident_number","caseId"
+ ])||index;
+
+ const transmission=readField(item,[
+  "transmissionNumber","transmission_number",
+  "전송번호","전송 번호","전송ID","전송코드"
+ ]);
+
+ const type=readField(item,[
+  "type","accidentType","accident_type",
+  "신고유형","유형"
+ ]);
+
+ const status=readField(item,[
+  "status","state","상태","처리상태"
+ ]);
+
+ const address=readField(item,[
+  "address","주소","locationName",
+  "location_name","장소"
+ ]);
+
+ const startTime=readField(item,[
+  "startTime","createdAt","created_at",
+  "timestamp","접수시간","date","datetime"
+ ]);
+
+ return {
+  ...item,
+  id:String(id),
+  accidentNumber:String(id),
+  transmissionNumber:String(transmission||""),
+  title:String(type||"사고 정보"),
+  type:String(type||"기타"),
+  status:normalizeStatus(status),
+  lat,
+  lng,
+  address:String(address||"위치 정보 없음"),
+  startTime:String(startTime||"")
+ };
+}
+
+function extractAccidentArray(result){
+ if(Array.isArray(result)) return result;
+
+ if(!result||typeof result!=="object"){
+  throw new Error("API 응답 형식 오류");
+ }
+
+ if(result.success===false){
+  throw new Error(result.message||"Google API 오류");
+ }
+
+ const keys=[
+  "data","accidents","records","result",
+  "values","items","rows","list","response","payload"
+ ];
+
+ for(const key of keys){
+  if(result[key]!==undefined){
+   return extractAccidentArray(result[key]);
+  }
+ }
+
+ throw new Error("사고 배열을 찾을 수 없습니다.");
+}
+
+function updateStatistics(list){
+ const received=list.filter(
+  a=>normalizeStatus(a.status)==="접수"
+ ).length;
+
+ const arrived=list.filter(
+  a=>normalizeStatus(a.status)==="현장도착"
+ ).length;
+
+ const done=list.filter(
+  a=>normalizeStatus(a.status)==="완료"
+ ).length;
+
+ const count=document.getElementById("accidentCount");
+
+ if(count){
+  count.textContent=
+   `🆘 사고정보 ${list.length}건 | 🔴 ${received} | 🟠 ${arrived} | ⚫ ${done}`;
+ }
+}
+
+async function fetchAccidents(){
+ if(loading) return accidents;
+
+ loading=true;
+
+ try{
+  setStatus("🟡 Google API 조회 중...","#ffbf47");
+
+  if(!ACCIDENT_API_URL.startsWith("https://")){
+   throw new Error("Google Apps Script URL을 설정하세요.");
+  }
+
+  const url=ACCIDENT_API_URL+
+   "?action=list&t="+Date.now();
+
+  const response=await fetch(url,{
+   method:"GET",
+   cache:"no-store"
+  });
+
+  if(!response.ok){
+   throw new Error("HTTP 오류: "+response.status);
+  }
+
+  const result=await response.json();
+  const raw=extractAccidentArray(result);
+
+  accidents=raw.map((item,index)=>
+   normalizeAccident(item,index+1)
+  );
+
+  window.RescueAccidents=accidents;
+
+  if(window.RescueMap){
+   window.RescueMap.renderAccidents(accidents);
+  }
+
+  updateStatistics(accidents);
+
+  connected=true;
+
+  setStatus(
+   "🟢 Google Apps Script 연결 정상",
+   "#00ff9d"
+  );
+
+  console.log("사고 데이터 수신:",accidents.length);
+
+  return accidents;
+
+ }catch(error){
+  connected=false;
+
+  setStatus("🔴 API 조회 실패: "+error.message,"#ff5555");
+
+  console.error("사고 데이터 오류:",error);
+
+  return accidents;
+
+ }finally{
+  loading=false;
+ }
+}
+
+async function updateAccidentStatus(id,status){
+ const normalized=normalizeStatus(status);
+
+ const actions={
+  "현장도착":"complete",
+  "완료":"finish"
+ };
+
+ const action=actions[normalized];
+
+ if(!action){
+  throw new Error("지원하지 않는 상태입니다.");
+ }
+
+ const confirmed=confirm(
+  id+" 사고를 "+normalized+" 상태로 변경하시겠습니까?"
+ );
+
+ if(!confirmed) return false;
+
+ try{
+  const response=await fetch(ACCIDENT_API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"text/plain;charset=utf-8"
+   },
+   body:JSON.stringify({
+    action,
+    id:String(id)
+   })
+  });
+
+  if(!response.ok){
+   throw new Error("상태 변경 HTTP 오류");
+  }
+
+  const result=await response.json();
+
+  if(result.result!=="success"&&result.success!==true){
+   throw new Error(result.message||"상태 변경 실패");
+  }
+
+  await fetchAccidents();
+
+  alert("사고 상태가 변경되었습니다.");
+
+  return true;
+
+ }catch(error){
+  console.error(error);
+  alert("상태 변경 실패: "+error.message);
+  return false;
+ }
+}
+
+function connect(){
+ fetchAccidents();
+
+ if(timer) clearInterval(timer);
+
+ timer=setInterval(fetchAccidents,30000);
+
+ return true;
+}
+
+window.RescueFirebase={
+ connect,
+ getAccidents:()=>accidents.slice(),
+ getAccident:id=>accidents.find(
+  item=>String(item.id)===String(id)
+ )||null,
+ updateAccidentStatus,
+ isConnected:()=>connected,
+ refresh:fetchAccidents,
+
+ disconnect(){
+  if(timer){
+   clearInterval(timer);
+   timer=null;
+  }
+
+  connected=false;
+  setStatus("⚪ API 연결 종료","#aaa");
+ }
+};
+
+document.getElementById("refreshButton")
+ ?.addEventListener("click",fetchAccidents);
+
+connect();
+
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+
+if(window.RescueFirebase) return;
+
+// 실제 배포한 Google Apps Script URL 입력
+const ACCIDENT_API_URL=
+ "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+
+let accidents=[];
+let connected=false;
+let loading=false;
+let timer=null;
+
+const statusElement=
+ document.getElementById("firebaseStatus");
+
+function setStatus(message,color){
+ if(!statusElement) return;
+
+ statusElement.textContent=message;
+ statusElement.style.color=color;
+}
+
+function normalizeKey(value){
+ return String(value??"")
+  .replace(/^\uFEFF/,"")
+  .replace(/[\s_\-.:]/g,"")
+  .toLowerCase();
+}
+
+function readField(item,names){
+ if(!item) return "";
+
+ for(const name of names){
+  const key=Object.keys(item).find(
+   k=>normalizeKey(k)===normalizeKey(name)
+  );
+
+  if(key!==undefined&&item[key]!=null&&
+     String(item[key]).trim()!==""){
+   return item[key];
+  }
+ }
+
+ return "";
+}
+
+function normalizeStatus(status){
+ const value=String(status||"").trim().toLowerCase();
+
+ if(value.includes("완료")||
+    value.includes("done")||
+    value.includes("complete")){
+  return "완료";
+ }
+
+ if(value.includes("도착")||
+    value.includes("arrived")){
+  return "현장도착";
+ }
+
+ return "접수";
+}
+
+function normalizeAccident(item,index){
+ item=item||{};
+
+ const lat=Number(readField(item,[
+  "lat","latitude","위도"
+ ]));
+
+ const lng=Number(readField(item,[
+  "lng","lon","longitude","경도"
+ ]));
+
+ const id=readField(item,[
+  "id","사고번호","accidentNumber",
+  "accident_number","caseId"
+ ])||index;
+
+ const transmission=readField(item,[
+  "transmissionNumber","transmission_number",
+  "전송번호","전송 번호","전송ID","전송코드"
+ ]);
+
+ const type=readField(item,[
+  "type","accidentType","accident_type",
+  "신고유형","유형"
+ ]);
+
+ const status=readField(item,[
+  "status","state","상태","처리상태"
+ ]);
+
+ const address=readField(item,[
+  "address","주소","locationName",
+  "location_name","장소"
+ ]);
+
+ const startTime=readField(item,[
+  "startTime","createdAt","created_at",
+  "timestamp","접수시간","date","datetime"
+ ]);
+
+ return {
+  ...item,
+  id:String(id),
+  accidentNumber:String(id),
+  transmissionNumber:String(transmission||""),
+  title:String(type||"사고 정보"),
+  type:String(type||"기타"),
+  status:normalizeStatus(status),
+  lat,
+  lng,
+  address:String(address||"위치 정보 없음"),
+  startTime:String(startTime||"")
+ };
+}
+
+function extractAccidentArray(result){
+ if(Array.isArray(result)) return result;
+
+ if(!result||typeof result!=="object"){
+  throw new Error("API 응답 형식 오류");
+ }
+
+ if(result.success===false){
+  throw new Error(result.message||"Google API 오류");
+ }
+
+ const keys=[
+  "data","accidents","records","result",
+  "values","items","rows","list","response","payload"
+ ];
+
+ for(const key of keys){
+  if(result[key]!==undefined){
+   return extractAccidentArray(result[key]);
+  }
+ }
+
+ throw new Error("사고 배열을 찾을 수 없습니다.");
+}
+
+function updateStatistics(list){
+ const received=list.filter(
+  a=>normalizeStatus(a.status)==="접수"
+ ).length;
+
+ const arrived=list.filter(
+  a=>normalizeStatus(a.status)==="현장도착"
+ ).length;
+
+ const done=list.filter(
+  a=>normalizeStatus(a.status)==="완료"
+ ).length;
+
+ const count=document.getElementById("accidentCount");
+
+ if(count){
+  count.textContent=
+   `🆘 사고정보 ${list.length}건 | 🔴 ${received} | 🟠 ${arrived} | ⚫ ${done}`;
+ }
+}
+
+async function fetchAccidents(){
+ if(loading) return accidents;
+
+ loading=true;
+
+ try{
+  setStatus("🟡 Google API 조회 중...","#ffbf47");
+
+  if(!ACCIDENT_API_URL.startsWith("https://")){
+   throw new Error("Google Apps Script URL을 설정하세요.");
+  }
+
+  const url=ACCIDENT_API_URL+
+   "?action=list&t="+Date.now();
+
+  const response=await fetch(url,{
+   method:"GET",
+   cache:"no-store"
+  });
+
+  if(!response.ok){
+   throw new Error("HTTP 오류: "+response.status);
+  }
+
+  const result=await response.json();
+  const raw=extractAccidentArray(result);
+
+  accidents=raw.map((item,index)=>
+   normalizeAccident(item,index+1)
+  );
+
+  window.RescueAccidents=accidents;
+
+  if(window.RescueMap){
+   window.RescueMap.renderAccidents(accidents);
+  }
+
+  updateStatistics(accidents);
+
+  connected=true;
+
+  setStatus(
+   "🟢 Google Apps Script 연결 정상",
+   "#00ff9d"
+  );
+
+  console.log("사고 데이터 수신:",accidents.length);
+
+  return accidents;
+
+ }catch(error){
+  connected=false;
+
+  setStatus("🔴 API 조회 실패: "+error.message,"#ff5555");
+
+  console.error("사고 데이터 오류:",error);
+
+  return accidents;
+
+ }finally{
+  loading=false;
+ }
+}
+
+async function updateAccidentStatus(id,status){
+ const normalized=normalizeStatus(status);
+
+ const actions={
+  "현장도착":"complete",
+  "완료":"finish"
+ };
+
+ const action=actions[normalized];
+
+ if(!action){
+  throw new Error("지원하지 않는 상태입니다.");
+ }
+
+ const confirmed=confirm(
+  id+" 사고를 "+normalized+" 상태로 변경하시겠습니까?"
+ );
+
+ if(!confirmed) return false;
+
+ try{
+  const response=await fetch(ACCIDENT_API_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"text/plain;charset=utf-8"
+   },
+   body:JSON.stringify({
+    action,
+    id:String(id)
+   })
+  });
+
+  if(!response.ok){
+   throw new Error("상태 변경 HTTP 오류");
+  }
+
+  const result=await response.json();
+
+  if(result.result!=="success"&&result.success!==true){
+   throw new Error(result.message||"상태 변경 실패");
+  }
+
+  await fetchAccidents();
+
+  alert("사고 상태가 변경되었습니다.");
+
+  return true;
+
+ }catch(error){
+  console.error(error);
+  alert("상태 변경 실패: "+error.message);
+  return false;
+ }
+}
+
+function connect(){
+ fetchAccidents();
+
+ if(timer) clearInterval(timer);
+
+ timer=setInterval(fetchAccidents,30000);
+
+ return true;
+}
+
+window.RescueFirebase={
+ connect,
+ getAccidents:()=>accidents.slice(),
+ getAccident:id=>accidents.find(
+  item=>String(item.id)===String(id)
+ )||null,
+ updateAccidentStatus,
+ isConnected:()=>connected,
+ refresh:fetchAccidents,
+
+ disconnect(){
+  if(timer){
+   clearInterval(timer);
+   timer=null;
+  }
+
+  connected=false;
+  setStatus("⚪ API 연결 종료","#aaa");
+ }
+};
+
+document.getElementById("refreshButton")
+ ?.addEventListener("click",fetchAccidents);
+
+connect();
+
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+
+function startRescueClock(){
+ const clock=document.getElementById("headerClock");
+
+ if(!clock) return;
+
+ function updateClock(){
+  clock.textContent=new Date().toLocaleTimeString(
+   "ko-KR",
+   {
+    hour12:false,
+    timeZone:"Asia/Seoul"
+   }
+  );
+ }
+
+ updateClock();
+
+ if(window.RescueClockTimer){
+  clearInterval(window.RescueClockTimer);
+ }
+
+ window.RescueClockTimer=setInterval(
+  updateClock,1000
+ );
+
+ console.log("RESCUE CLOCK 정상 작동");
+}
+
+if(document.readyState==="loading"){
+ document.addEventListener(
+  "DOMContentLoaded",
+  startRescueClock,
+  {once:true}
+ );
+}else{
+ startRescueClock();
+}
+
+// 외부에서 사용할 수 있는 기능
+window.RescueRefresh=function(){
+ return window.RescueFirebase?.refresh();
+};
+
+window.RescueLocate=function(){
+ return window.RescueMap?.locateUser();
+};
+
+window.RescueMoveTo=function(id){
+ return window.RescueMap?.moveToAccident(id);
+};
+
+window.RescueAsk=function(question){
+ return window.RescueAI?.ask(question);
+};
+
+window.RescueOpenAI=function(){
+ return window.RescueAI?.open();
+};
+
+window.RescueCloseAI=function(){
+ return window.RescueAI?.close();
+};
+
+// 최종 상태 확인
+console.log("--------------------------------");
+console.log("SEARCH & RESCUE AI Ver3.0");
+console.log("통합 초기화 완료");
+console.log("MAP:",!!window.RescueMap);
+console.log("API:",!!window.RescueFirebase);
+console.log("AI:",!!window.RescueAI);
+console.log("--------------------------------");
+
+})();
+</script>
 
 </html>
