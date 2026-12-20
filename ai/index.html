@@ -2461,9 +2461,37 @@ if (!response.ok) {
 
 const result = await response.json();
 
-console.log("Google Sheets 원본 데이터:", result);
+console.log("========== GOOGLE SHEETS ==========");
+console.log("HTTP 상태:", response.status);
+console.log("원본 응답:", result);
 
-      const raw = extractAccidentArray(result);
+const raw = extractAccidentArray(result);
+
+console.log("추출된 사고 배열:", raw);
+console.log("사고 데이터 건수:", raw.length);
+
+if (!Array.isArray(raw)) {
+  throw new Error("사고 데이터가 배열이 아닙니다.");
+}
+
+if (raw.length === 0) {
+  console.warn("구글시트 데이터가 0건입니다.");
+}
+
+accidents = raw.map((item, index) =>
+  normalizeAccident(item, index + 1)
+);
+
+console.log("표준화 데이터:", accidents);
+
+window.RescueAccidents = accidents;
+
+if (window.RescueMap) {
+  window.RescueMap.renderAccidents(accidents);
+}
+
+updateStatistics(accidents);
+
 
       accidents = raw.map(
         function(item, index) {
