@@ -1598,6 +1598,8 @@ header {
 
   </div>
 
+</div>
+
 <!-- 알림음 -->
 
 <audio id="alertSound" preload="none">
@@ -1612,10 +1614,10 @@ header {
 ========================================== -->
 
 <script>
-
 (function () {
   "use strict";
 
+  // 중복 초기화 방지
   if (window.RescueMap) return;
 
   const mapElement = document.getElementById("map");
@@ -1625,111 +1627,155 @@ header {
     return;
   }
 
-  // =================================
-  // 지도 초기화
-  // =================================
+/* =================================
+   대한민국 초기 지도
+   광주 무등산 중심
+================================= */
 
-  const DEFAULT_CENTER = [35.1145, 126.9882];
+// 무등산 중심 좌표
+const DEFAULT_CENTER = [35.1145, 126.9882];
 
-  const map = L.map("map", {
-    center: DEFAULT_CENTER,
-    zoom: 11,
-    zoomControl: true,
-    preferCanvas: true
-  });
+// 지도 생성
+const map = L.map("map", {
+  center: DEFAULT_CENTER,
+  zoom: 11,
+  zoomControl: true,
+  preferCanvas: true
+});
 
-  // 일반지도
-  const normalMap = L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+// =================================
+// 1. 일반 지도
+// =================================
+
+const normalMap = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 2. 지형도
+// =================================
+
+const terrainMap = L.tileLayer(
+  "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  {
+    attribution:
+      "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap",
+    maxZoom: 17
+  }
+);
+
+// =================================
+// 3. 위성지도
+// =================================
+
+const satelliteMap = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    attribution:
+      "Tiles &copy; Esri",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 4. 하이브리드 지도
+// 위성영상 + 지명 및 경계선
+// =================================
+
+const hybridMap = L.layerGroup([
+  satelliteMap,
+
+  L.tileLayer(
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
     {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
+      attribution: "Labels &copy; Esri",
+      maxZoom: 19,
+      opacity: 1
     }
-  );
+  )
+]);
 
-  // 지형도
-  const terrainMap = L.tileLayer(
-    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-    {
-      attribution: "Map data: OpenStreetMap contributors, SRTM | Map style: OpenTopoMap",
-      maxZoom: 17
-    }
-  );
+// =================================
+// 기본 지도 설정
+// =================================
 
-  // 위성지도
-  const satelliteMap = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {
-      attribution: "Tiles &copy; Esri",
-      maxZoom: 19
-    }
-  );
+// 최초 실행은 일반 지도
+normalMap.addTo(map);
 
-  // 하이브리드 지도
-  const hybridMap = L.layerGroup([
-    satelliteMap,
-    L.tileLayer(
-      "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-      {
-        attribution: "Labels &copy; Esri",
-        maxZoom: 19
-      }
-    )
-  ]);
+// =================================
+// 지도 선택 컨트롤
+// =================================
 
-  normalMap.addTo(map);
+const baseMaps = {
+  "🗺 일반지도": normalMap,
+  "⛰ 지형도": terrainMap,
+  "🛰 위성지도": satelliteMap,
+  "🌏 하이브리드": hybridMap
+};
 
-  L.control.layers({
-    "🗺 일반지도": normalMap,
-    "⛰ 지형도": terrainMap,
-    "🛰 위성지도": satelliteMap,
-    "🌏 하이브리드": hybridMap
-  }, null, {
+// =================================
+// 무등산 중 화면 표시
+// =================================
+
+// 최초 접속 시 무등산 중심 표시
+map.setView(
+  [35.1145, 126.9882],
+  11,
+  {
+    animate: false
+  }
+);
+ 
+// 지도 선택 컨트롤 생성
+const layerControl = L.control.layers(
+  baseMaps,
+  null,
+  {
     position: "bottomright",
     collapsed: false
-  }).addTo(map);
+  }
+).addTo(map);
 
+  // 사고 마커 그룹
   const accidentLayer = L.layerGroup().addTo(map);
 
-  // =================================
-  // 좌표 표시
-  // =================================
-
+  // GPS 좌표 표시 컨트롤
   const coordinateControl = L.control({
     position: "bottomleft"
   });
 
   coordinateControl.onAdd = function () {
-    this.element = L.DomUtil.create(
-      "div",
-      "mouse-coords"
-    );
-
-    this.element.textContent = "LAT: -- / LNG: --";
-
-    return this.element;
+    const div = L.DomUtil.create("div", "mouse-coords");
+    div.textContent = "LAT: -- / LNG: --";
+    this.element = div;
+    return div;
   };
 
   coordinateControl.addTo(map);
 
-  function updateCoordinates(latlng) {
-    coordinateControl.element.textContent =
-      "LAT: " + latlng.lat.toFixed(6) +
-      " / LNG: " + latlng.lng.toFixed(6);
-  }
-
+  // 마우스 이동 좌표
   map.on("mousemove", function (event) {
-    updateCoordinates(event.latlng);
+    const lat = event.latlng.lat.toFixed(6);
+    const lng = event.latlng.lng.toFixed(6);
+
+    coordinateControl.element.textContent =
+      "LAT: " + lat + " / LNG: " + lng;
   });
 
+  // 모바일 터치 시 좌표 표시
   map.on("click", function (event) {
-    updateCoordinates(event.latlng);
+    const lat = event.latlng.lat.toFixed(6);
+    const lng = event.latlng.lng.toFixed(6);
+
+    coordinateControl.element.textContent =
+      "LAT: " + lat + " / LNG: " + lng;
   });
 
-  // =================================
   // HTML 안전 처리
-  // =================================
-
   function escapeHTML(value) {
     return String(value ?? "").replace(
       /[&<>"']/g,
@@ -1745,10 +1791,7 @@ header {
     );
   }
 
-  // =================================
-  // 사고 상태별 색상
-  // =================================
-
+  // 상태별 색상
   function getStatusColor(status) {
     const value = String(status || "").toLowerCase();
 
@@ -1770,19 +1813,19 @@ header {
     return "#e00000";
   }
 
-  // =================================
   // 사고 마커 생성
-  // =================================
-
   function createAccidentMarker(accident) {
+
     const lat = Number(accident.lat);
     const lng = Number(accident.lng);
 
     if (
       !Number.isFinite(lat) ||
       !Number.isFinite(lng) ||
-      lat < -90 || lat > 90 ||
-      lng < -180 || lng > 180
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
     ) {
       console.warn("잘못된 사고 좌표:", accident);
       return null;
@@ -1817,90 +1860,64 @@ header {
     );
 
     const number = escapeHTML(
-      accident.accidentNumber || accident.id || "-"
-    );
-
-    const transmission = escapeHTML(
-      accident.transmissionNumber || "-"
+      accident.accidentNumber ||
+      accident.id ||
+      "-"
     );
 
     const address = escapeHTML(
       accident.address || "위치 정보 없음"
     );
 
-  
-const situation = escapeHTML(
-  accident.situation ||
-  accident["상황입력"] ||
-  accident["상황 입력"] ||
-  accident["상황입력내용"] ||
-  "상황입력 데이터가 없습니다."
-);
-
-
-    const type = escapeHTML(
-      accident.type || "-"
+    const transmission = escapeHTML(
+      accident.transmissionNumber || "-"
     );
 
     const popupHTML = `
       <div class="accident-popup">
-        <h3 style="color:#d90000;">🚨 ${title}</h3>
-        <hr>
 
-        <p><b>사고번호:</b> ${number}</p>
-        <p><b>전송번호:</b> ${transmission}</p>
-        <p><b>사고유형:</b> ${type}</p>
-        <p><b>사고상태:</b> ${status}</p>
-        <p><b>사고주소:</b> ${address}</p>
-
-        <hr>
-
-        <div style="
-          background:#eaf5ff;
-          border:1px solid #80bfff;
-          border-radius:8px;
-          padding:12px;
-          margin-top:10px;
-        ">
-          <div style="
-            color:#005bbb;
-            font-weight:bold;
-            margin-bottom:10px;
-          ">
-            📋 서버 사고상황
-          </div>
-
-          <div style="
-            color:#111;
-            white-space:pre-wrap;
-            overflow-wrap:anywhere;
-            line-height:1.8;
-          ">${situation}</div>
+        <div class="popup-title">
+          🚨 ${title}
         </div>
 
-        <hr>
+        <div class="popup-status"
+             style="background:${color}">
+          ${status}
+        </div>
 
-        <p>
-          <b>GPS 좌표:</b><br>
+        <div class="popup-row">
+          <span class="popup-label">사고번호:</span>
+          <span class="popup-value">${number}</span>
+        </div>
+
+        <div class="popup-row">
+          <span class="popup-label">전송번호:</span>
+          <span class="transmission-number">
+            ${transmission}
+          </span>
+        </div>
+
+        <div class="popup-row">
+          <span class="popup-label">주소:</span>
+          <span class="popup-value">${address}</span>
+        </div>
+
+        <div class="popup-row">
+          <span class="popup-label">좌표:</span>
           ${lat.toFixed(6)}, ${lng.toFixed(6)}
-        </p>
+        </div>
+
       </div>
     `;
 
-    marker.bindPopup(popupHTML, {
-      maxWidth: 350,
-      minWidth: 250
-    });
+    marker.bindPopup(popupHTML);
 
-    // 중요: 마커 생성 함수 종료
     return marker;
   }
 
-  // =================================
   // 전체 사고 마커 갱신
-  // =================================
-
   function renderAccidents(accidents) {
+
     if (!Array.isArray(accidents)) {
       console.warn("사고 데이터는 배열이어야 합니다.");
       return;
@@ -1909,21 +1926,20 @@ const situation = escapeHTML(
     accidentLayer.clearLayers();
 
     accidents.forEach(function (accident) {
+
       const marker = createAccidentMarker(accident);
 
       if (marker) {
         marker.addTo(accidentLayer);
       }
+
     });
 
-    console.log("지도 사고 마커 갱신:", accidents.length);
   }
 
-  // =================================
-  // 특정 사고 위치 이동
-  // =================================
-
+  // 특정 사고 위치로 이동
   function moveToAccident(accident) {
+
     if (!accident) return;
 
     const lat = Number(accident.lat);
@@ -1942,49 +1958,41 @@ const situation = escapeHTML(
       animate: true,
       duration: 1
     });
+
   }
 
-  // =================================
-  // GPS 현재 위치 확인
-  // =================================
-
-  let userLocationMarker = null;
-
+  // 현재 GPS 위치 확인
   function locateUser() {
+
     if (!navigator.geolocation) {
       alert("이 브라우저는 GPS 기능을 지원하지 않습니다.");
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
+
       function (position) {
+
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
 
         map.flyTo([lat, lng], 15);
 
-        if (userLocationMarker) {
-          map.removeLayer(userLocationMarker);
-        }
-
-        userLocationMarker = L.circleMarker(
-          [lat, lng],
-          {
-            radius: 9,
-            color: "#ffffff",
-            weight: 3,
-            fillColor: "#008cff",
-            fillOpacity: 1
-          }
-        )
+        L.circleMarker([lat, lng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#008cff",
+          fillOpacity: 1
+        })
         .addTo(map)
         .bindPopup("📍 현재 내 위치")
         .openPopup();
 
-        console.log("GPS 위치 확인:", lat, lng);
       },
 
       function (error) {
+
         const messages = {
           1: "위치 권한이 거부되었습니다.",
           2: "현재 위치를 확인할 수 없습니다.",
@@ -1995,6 +2003,7 @@ const situation = escapeHTML(
           messages[error.code] ||
           "GPS 위치 확인에 실패했습니다."
         );
+
       },
 
       {
@@ -2002,26 +2011,29 @@ const situation = escapeHTML(
         timeout: 15000,
         maximumAge: 10000
       }
+
     );
+
   }
 
-  // =================================
-  // 외부 모듈 API
-  // =================================
-
+  // 외부 PART에서 사용할 API
   window.RescueMap = {
+
     map: map,
+
     accidentLayer: accidentLayer,
+
     renderAccidents: renderAccidents,
+
     moveToAccident: moveToAccident,
+
     locateUser: locateUser,
+
     escapeHTML: escapeHTML
+
   };
 
-  // =================================
   // 화면 크기 변경 대응
-  // =================================
-
   window.addEventListener("resize", function () {
     map.invalidateSize();
   });
@@ -2033,7 +2045,6 @@ const situation = escapeHTML(
   console.log("SEARCH & RESCUE AI 지도 초기화 완료");
 
 })();
-
 </script>
 
 
@@ -2067,190 +2078,73 @@ const situation = escapeHTML(
     statusElement.style.color = color;
   }
 
-  // 사고 데이터 표준화 및 구글시트 필드 추출
-function normalizeAccident(item, index) {
+  // 사고 데이터 표준화
+  function normalizeAccident(item, index) {
 
-  item = item || {};
+    item = item || {};
 
-  // 필드 이름이 달라도 데이터 추출
-  function getField(names, fallback = "") {
+    const lat = Number(
+      item.lat ??
+      item.latitude ??
+      item.location?.lat
+    );
 
-    for (const name of names) {
+    const lng = Number(
+      item.lng ??
+      item.lon ??
+      item.longitude ??
+      item.location?.lng ??
+      item.location?.lon
+    );
 
-      const value = item[name];
+    return {
+      ...item,
 
-      if (
-        value !== undefined &&
-        value !== null &&
-        String(value).trim() !== ""
-      ) {
-        return value;
-      }
-    }
+      id: String(
+        item.id ??
+        item.accidentNumber ??
+        item.accident_number ??
+        index
+      ),
 
-    return fallback;
+      accidentNumber:
+        item.accidentNumber ??
+        item.accident_number ??
+        item.id ??
+        index,
+
+      transmissionNumber:
+        item.transmissionNumber ??
+        item.transmission_number ??
+        "-",
+
+      title:
+        item.title ??
+        item.type ??
+        item.accidentType ??
+        item.accident_type ??
+        "사고 정보",
+
+      type:
+        item.type ??
+        item.accidentType ??
+        item.accident_type ??
+        "기타",
+
+      status:
+        item.status ??
+        "접수",
+
+      lat,
+      lng,
+
+      address:
+        item.address ??
+        item.locationName ??
+        item.location_name ??
+        "위치 정보 없음"
+    };
   }
-
-  const lat = Number(
-    getField([
-      "lat",
-      "latitude",
-      "위도"
-    ])
-  );
-
-  const lng = Number(
-    getField([
-      "lng",
-      "lon",
-      "longitude",
-      "경도"
-    ])
-  );
-
-  
-// 사고 데이터 표준화 및 구글시트 필드 추출
-
-function normalizeAccident(item, index) {
-
-  item = item || {};
-
-  function getField(names, fallback = "") {
-
-    for (const name of names) {
-
-      const value = item[name];
-
-      if (
-        value !== undefined &&
-        value !== null &&
-        String(value).trim() !== ""
-      ) {
-        return value;
-      }
-    }
-
-    return fallback;
-  }
-
-  // GPS 위도
-  const lat = Number(getField([
-    "lat",
-    "latitude",
-    "위도",
-    "GPS위도",
-    "GPS 위도"
-  ], NaN));
-
-  // GPS 경도
-  const lng = Number(getField([
-    "lng",
-    "lon",
-    "longitude",
-    "경도",
-    "GPS경도",
-    "GPS 경도"
-  ], NaN));
-
-  // 도로명 주소 및 지번 주소
-  const address = getField([
-    "address",
-    "location",
-    "locationName",
-    "location_name",
-    "도로명주소",
-    "도로명 주소",
-    "지번주소",
-    "지번 주소",
-    "사고주소",
-    "사고 주소",
-    "주소",
-    "위치"
-  ], "위치 정보 없음");
-
-  // 사고 상황 입력
-  const situation = getField([
-    "상황입력",
-    "상황 입력",
-    "상황입력내용",
-    "상황 입력 내용",
-    "사고상황",
-    "사고 상황",
-    "현장상황",
-    "현장 상황",
-    "situation",
-    "situationInput",
-    "situation_input"
-  ], "상황입력 데이터가 없습니다.");
-
-  return {
-
-    ...item,
-
-    id: String(getField([
-      "id",
-      "accidentNumber",
-      "accident_number",
-      "사고번호"
-    ], index)),
-
-    accidentNumber: getField([
-      "accidentNumber",
-      "accident_number",
-      "사고번호",
-      "id"
-    ], index),
-
-    transmissionNumber: getField([
-      "transmissionNumber",
-      "transmission_number",
-      "전송번호"
-    ], "-"),
-
-    title: getField([
-      "title",
-      "type",
-      "accidentType",
-      "accident_type",
-      "사고유형"
-    ], "사고 정보"),
-
-    type: getField([
-      "type",
-      "accidentType",
-      "accident_type",
-      "사고유형"
-    ], "기타"),
-
-    status: getField([
-      "status",
-      "상태",
-      "사고상태"
-    ], "접수"),
-
-    // 주소
-    address: String(address),
-
-    // 사고 상황
-    situation: String(situation),
-
-    // GPS
-    lat: lat,
-    lng: lng
-  };
-}
-
-    // =================================
-    // 핵심: 구글시트 상황입력 내용 전달
-    // =================================
-
-    situation: String(situation),
-
-    lat,
-    lng
-  };
-}
-
 
   // API 응답에서 사고 배열 추출
   function extractAccidentArray(result) {
@@ -2429,69 +2323,25 @@ function normalizeAccident(item, index) {
         "?action=list&t=" +
         Date.now();
 
-      const controller = new AbortController();
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store"
+      });
 
-const timeout = setTimeout(() => {
-  controller.abort();
-}, 15000);
+      if (!response.ok) {
+        throw new Error(
+          "HTTP 오류: " + response.status
+        );
+      }
 
-let response;
+      const result = await response.json();
 
-try {
-  response = await fetch(url, {
-    method: "GET",
-    cache: "no-store",
-    signal: controller.signal
-  });
-} catch (error) {
-  if (error.name === "AbortError") {
-    throw new Error("Google API 응답 시간 초과");
-  }
+      console.log(
+        "Google API 원본 응답:",
+        result
+      );
 
-  throw error;
-} finally {
-  clearTimeout(timeout);
-}
-
-if (!response.ok) {
-  throw new Error(
-    "HTTP 오류: " + response.status
-  );
-}
-
-const result = await response.json();
-
-console.log("========== GOOGLE SHEETS ==========");
-console.log("HTTP 상태:", response.status);
-console.log("원본 응답:", result);
-
-const raw = extractAccidentArray(result);
-
-console.log("추출된 사고 배열:", raw);
-console.log("사고 데이터 건수:", raw.length);
-
-if (!Array.isArray(raw)) {
-  throw new Error("사고 데이터가 배열이 아닙니다.");
-}
-
-if (raw.length === 0) {
-  console.warn("구글시트 데이터가 0건입니다.");
-}
-
-accidents = raw.map((item, index) =>
-  normalizeAccident(item, index + 1)
-);
-
-console.log("표준화 데이터:", accidents);
-
-window.RescueAccidents = accidents;
-
-if (window.RescueMap) {
-  window.RescueMap.renderAccidents(accidents);
-}
-
-updateStatistics(accidents);
-
+      const raw = extractAccidentArray(result);
 
       accidents = raw.map(
         function(item, index) {
@@ -2502,23 +2352,6 @@ updateStatistics(accidents);
         }
       );
 
-     // 사고상황 데이터 확인
-console.log(
-  "구글시트 사고 데이터:",
-  accidents
-);
-
-accidents.forEach((item, index) => {
-
-  console.log(
-    "사고번호:",
-    item.accidentNumber,
-    "사고상황:",
-    item.situation
-  );
-
-});
-     
       // 전역 데이터 저장
       window.RescueAccidents = accidents;
 
@@ -2560,14 +2393,11 @@ accidents.forEach((item, index) => {
         error
       );
 
-      const countElement =
-  document.getElementById("accidentCount");
-
-if (countElement) {
-  countElement.textContent =
-    "🆘 사고 데이터 조회 실패: " +
-    error.message;
-}
+      if (countElement) {
+        countElement.textContent =
+          "🆘 사고 데이터 조회 실패: " +
+          error.message;
+      }
 
     }
     finally {
@@ -2716,7 +2546,6 @@ import {
   let model = null;
   let aiReady = false;
   let busy = false;
-  let appCheckInitialized = false;
 
   function setStatus(message, color) {
     if (!statusElement) return;
@@ -2795,33 +2624,24 @@ import {
         throw new Error("Firebase 프로젝트 불일치");
       }
 
-// =================================
-// APP CHECK
-// =================================
+      // =================================
+      // APP CHECK
+      // =================================
 
-setStatus(
-  "🟡 App Check 인증 초기화 중...",
-  "#ffbf47"
-);
+      setStatus(
+        "🟡 App Check 인증 초기화 중...",
+        "#ffbf47"
+      );
 
-if (!appCheckInitialized) {
+      // 페이지에서 한 번만 초기화해야 합니다.
+      initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaEnterpriseProvider(
+          RECAPTCHA_SITE_KEY
+        ),
+        isTokenAutoRefreshEnabled: true
+      });
 
-  initializeAppCheck(firebaseApp, {
-    provider: new ReCaptchaEnterpriseProvider(
-      RECAPTCHA_SITE_KEY
-    ),
-    isTokenAutoRefreshEnabled: true
-  });
-
-  appCheckInitialized = true;
-
-  console.log("App Check 초기화 완료");
-
-} else {
-
-  console.log("App Check 이미 초기화됨");
-
-}
+      console.log("App Check 초기화 완료");
 
       // =================================
       // FIREBASE AI LOGIC
@@ -2960,38 +2780,25 @@ if (!appCheckInitialized) {
 
   function getAgeMinutes(item) {
 
-  const fields = [
-    "timestamp",
-    "createdAt",
-    "created_at",
-    "date",
-    "datetime",
-    "receivedAt",
-    "received_at"
-  ];
+    const fields = [
+      "timestamp",
+      "createdAt",
+      "created_at",
+      "date",
+      "datetime",
+      "receivedAt",
+      "received_at"
+    ];
 
-  for (const field of fields) {
+    const field =
+      fields.find(key => item[key]);
 
-    const value = item?.[field];
+    if (!field) return null;
 
-    if (value === undefined || value === null || value === "") {
-      continue;
-    }
-
-    let date;
-
-    if (typeof value === "number") {
-      date = new Date(
-        value < 1000000000000
-          ? value * 1000
-          : value
-      );
-    } else {
-      date = new Date(value);
-    }
+    const date = new Date(item[field]);
 
     if (Number.isNaN(date.getTime())) {
-      continue;
+      return null;
     }
 
     return Math.max(
@@ -3001,9 +2808,6 @@ if (!appCheckInitialized) {
       )
     );
   }
-
-  return null;
-}
 
   async function localSearch(question) {
 
@@ -3337,29 +3141,86 @@ ${JSON.stringify(safeData)}
    RESCUE COMMAND CENTER CLOCK
    안정적인 시계 실행
 ================================= */
- 
+
 (function () {
   "use strict";
 
-  const clock = document.getElementById("headerClock");
+  function startRescueClock() {
 
-  if (!clock) return;
+    const clock = document.getElementById("headerClock");
 
-  function updateClock() {
-    clock.textContent = new Date().toLocaleTimeString(
-      "ko-KR",
-      {
-        hour12: false,
-        timeZone: "Asia/Seoul"
-      }
-    );
+    if (!clock) {
+      console.error("headerClock 요소를 찾을 수 없습니다.");
+      return;
+    }
+
+    function updateClock() {
+
+      const now = new Date();
+
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+
+      clock.textContent =
+        hours + ":" + minutes + ":" + seconds;
+    }
+
+    updateClock();
+
+    setInterval(updateClock, 1000);
+
+    console.log("RESCUE CLOCK 정상 작동");
   }
 
-  updateClock();
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      startRescueClock,
+      { once: true }
+    );
+  } else {
+    startRescueClock();
+  }
 
-  window.setInterval(updateClock, 1000);
 })();
 
+ /* SEARCH & RESCUE AI CLOCK */
+
+(function () {
+
+  function runClock() {
+
+    const clock = document.getElementById("headerClock");
+
+    if (!clock) {
+      console.error("시계 HTML 요소가 없습니다.");
+      return;
+    }
+
+    function updateClock() {
+
+      const now = new Date();
+
+      clock.innerHTML =
+        now.toLocaleTimeString("ko-KR", {
+          hour12: false,
+          timeZone: "Asia/Seoul"
+        });
+
+    }
+
+    updateClock();
+
+    window.setInterval(updateClock, 1000);
+
+    console.log("시계 실행 성공");
+
+  }
+
+  runClock();
+
+})();
 </script>
 
 </body>
