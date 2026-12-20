@@ -17,887 +17,1596 @@
 
 <style>
 
-/* =================================
-   GLOBAL
-================================= */
+/* =========================================
+   SEARCH & RESCUE AI Ver4.0
+   RESPONSIVE COMMAND CENTER
+========================================= */
 
-* {
- box-sizing:border-box;
+:root {
+  --bg: #050b18;
+  --panel: #071629;
+  --panel2: #0a2035;
+  --line: #16435a;
+  --green: #00ff9d;
+  --cyan: #00cfff;
+  --red: #ff3b4e;
+  --orange: #ff9f43;
+  --text: #e1fff3;
+  --muted: #82aa9c;
 }
 
-html,body {
- margin:0;
- padding:0;
- width:100%;
- height:100%;
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 body {
- background:#050b18;
- color:#00ff9d;
- font-family:monospace;
- overflow:hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, "Malgun Gothic", sans-serif;
 }
 
-/* =================================
-   HEADER
-================================= */
+/* HEADER */
 
 header {
- height:52px;
- background:#071a2f;
- display:flex;
- align-items:center;
- justify-content:center;
- font-weight:bold;
- font-size:18px;
- border-bottom:1px solid #123c55;
- position:relative;
- z-index:2000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 3000;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 22px;
+
+  background: rgba(5, 16, 31, .97);
+  border-bottom: 1px solid var(--line);
+
+  box-shadow: 0 3px 20px rgba(0,0,0,.4);
 }
 
-/* =================================
-   MAP
-================================= */
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--green);
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live-indicator {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.live-indicator::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+
+/* MAP */
 
 #map {
- position:absolute;
- top:52px;
- left:0;
- right:0;
- bottom:0;
- width:100%;
- height:calc(100% - 52px);
- z-index:1;
+  position: fixed;
+  top: 62px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(100% - 62px);
+  z-index: 1;
+  background: #091726;
 }
 
-/* =================================
-   ACCIDENT COUNT
-================================= */
+/* COMMAND PANEL */
 
-#accidentCount {
- position:absolute;
- top:66px;
- left:50%;
- transform:translateX(-50%);
- z-index:1500;
- padding:10px 16px;
- background:rgba(0,0,0,.92);
- color:#00ff9d;
- border:2px solid #00ff9d;
- border-radius:8px;
- font-size:15px;
- font-weight:bold;
- box-shadow:0 0 12px rgba(0,255,157,.5);
- white-space:nowrap;
- pointer-events:none;
+#rescueControlPanel {
+  position: fixed;
+  top: 82px;
+  left: 18px;
+
+  width: 330px;
+  max-height: calc(100dvh - 102px);
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  z-index: 2500;
+
+  background: rgba(4, 15, 29, .96);
+  border: 1px solid rgba(0,255,157,.6);
+  border-radius: 13px;
+
+  box-shadow:
+    0 0 25px rgba(0,255,157,.12),
+    0 12px 35px rgba(0,0,0,.4);
+
+  backdrop-filter: blur(15px);
 }
 
-/* =================================
-   GPS COORDINATES
-================================= */
-
-.mouse-coords {
- background:rgba(0,0,0,.9);
- color:#00ff9d;
- border:1px solid #00ff9d;
- border-radius:5px;
- padding:7px 10px;
- font-size:12px;
- box-shadow:0 0 8px #00ff9d;
+#rescueControlPanel::-webkit-scrollbar {
+  width: 5px;
 }
 
-/* =================================
-   POPUP
-================================= */
-
-.leaflet-popup-content-wrapper {
- background:#fff !important;
- color:#111 !important;
- border-radius:9px;
+#rescueControlPanel::-webkit-scrollbar-thumb {
+  background: #167e66;
+  border-radius: 10px;
 }
 
-.leaflet-popup-content {
- color:#111 !important;
- font-family:Arial,"Malgun Gothic",sans-serif !important;
- font-size:14px;
- line-height:1.55;
- margin:13px !important;
+/* PANEL HEADER */
+
+.control-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 19px;
+
+  background: #071a2f;
+  border-bottom: 1px solid var(--line);
+
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--green);
 }
 
-.leaflet-popup-tip {
- background:#fff !important;
+.control-subtitle {
+  margin-top: 7px;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
 }
 
-.accident-popup {
- min-width:250px;
- color:#111;
- background:#fff;
+.control-live {
+  color: var(--green);
+  font-size: 11px;
 }
 
-.accident-popup * {
- color:#111;
+/* SECTIONS */
+
+.control-section {
+  padding: 16px;
+  border-bottom: 1px solid rgba(22,67,90,.65);
 }
 
-.popup-title {
- font-size:17px;
- font-weight:bold;
- color:#b00000 !important;
- margin-bottom:8px;
+.control-title {
+  margin-bottom: 13px;
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--cyan);
 }
 
-.popup-status {
- display:inline-block;
- padding:4px 9px;
- border-radius:5px;
- color:#fff !important;
- font-weight:bold;
- margin-bottom:8px;
-}
-
-.popup-received {
- background:#d50000;
-}
-
-.popup-arrived {
- background:#ef6c00;
-}
-
-.popup-done {
- background:#666;
-}
-
-.popup-row {
- margin-top:5px;
- overflow-wrap:anywhere;
-}
-
-.popup-label {
- font-weight:bold;
- color:#333 !important;
-}
-
-.popup-value {
- color:#111 !important;
-}
-
-.transmission-number {
- display:inline-block;
- color:#0057b8 !important;
- font-weight:bold;
- background:#eef6ff;
- border-radius:4px;
- padding:2px 5px;
-}
-
-.popup-buttons {
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:6px;
- margin-top:12px;
-}
-
-.popup-button {
- display:block;
- width:100%;
- padding:9px 5px;
- border:none;
- border-radius:5px;
- text-align:center;
- text-decoration:none;
- cursor:pointer;
- font-size:13px;
- font-weight:bold;
- color:#fff !important;
-}
-
-.call-button {
- background:#700000;
-}
-
-.map-button {
- background:#1769aa;
-}
-
-.share-button {
- background:#555;
-}
-
-.arrive-button {
- background:#ef6c00;
-}
-
-.complete-button {
- background:#2e7d32;
-}
-
-.popup-button:disabled {
- opacity:.5;
- cursor:not-allowed;
-}
-
-.status-message {
- margin-top:9px;
- padding:8px;
- background:#eee;
- border-radius:4px;
- color:#333 !important;
- font-size:12px;
-}
-
-/* =================================
-   STATISTICS PANEL
-================================= */
+/* STATISTICS */
 
 #statisticsPanel {
- position:absolute;
- top:125px;
- left:12px;
- z-index:1400;
- width:190px;
- background:rgba(3,12,25,.94);
- border:1px solid #00ff9d;
- border-radius:8px;
- padding:10px;
- box-shadow:0 0 12px rgba(0,255,157,.2);
-}
-
-.statistics-title {
- font-weight:bold;
- margin-bottom:9px;
- font-size:13px;
+  position: static;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 .stat-row {
- display:flex;
- justify-content:space-between;
- padding:5px 0;
- font-size:12px;
- border-bottom:1px solid #173c4c;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 11px 10px;
+  margin-bottom: 7px;
+
+  background: #0a2035;
+  border: 1px solid #15384c;
+  border-radius: 7px;
+
+  font-size: 12px;
+  color: var(--text);
 }
 
 .stat-value {
- font-weight:bold;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--green);
 }
 
-/* =================================
-   AI BUTTON
-================================= */
+/* BUTTONS */
 
+#rescueControlPanel button {
+  font-family: inherit;
+  transition: .2s ease;
+}
+
+#gpsButton,
 #aiSearchButton {
- position:absolute;
- right:15px;
- bottom:20px;
- z-index:1800;
- background:#071a2f;
- color:#00ff9d;
- border:2px solid #00ff9d;
- border-radius:8px;
- padding:11px 15px;
- font-family:monospace;
- font-size:14px;
- font-weight:bold;
- cursor:pointer;
- box-shadow:0 0 12px rgba(0,255,157,.45);
+  position: static;
+  display: block;
+  width: 100%;
+
+  padding: 13px;
+
+  border: 1px solid var(--green);
+  border-radius: 8px;
+
+  background: #0a2938;
+  color: var(--green);
+
+  font-size: 12px;
+  font-weight: bold;
+
+  cursor: pointer;
 }
 
+#gpsButton:hover,
 #aiSearchButton:hover {
- background:#0b3048;
+  background: #104b45;
+  box-shadow: 0 0 15px rgba(0,255,157,.2);
 }
 
-/* =================================
-   AI PANEL
-================================= */
+/* ACCIDENT SUMMARY */
+
+#accidentCount {
+  position: static;
+  width: 100%;
+  padding: 13px;
+
+  background: #0a2035;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.8;
+  text-align: center;
+
+  white-space: normal;
+}
+
+/* GEMINI PANEL */
 
 #aiSearchPanel {
- display:none;
- position:absolute;
- right:15px;
- bottom:75px;
- width:430px;
- max-width:calc(100vw - 30px);
- max-height:calc(100vh - 100px);
- z-index:1900;
- background:rgba(3,12,25,.98);
- border:2px solid #00ff9d;
- border-radius:10px;
- color:#00ff9d;
- font-family:monospace;
- box-shadow:0 0 25px rgba(0,255,157,.35);
- overflow:hidden;
+  display: none;
+
+  position: fixed;
+  top: 50%;
+  left: 50%;
+
+  transform: translate(-50%, -50%);
+
+  width: 600px;
+  max-width: calc(100vw - 30px);
+  max-height: 85dvh;
+
+  z-index: 5000;
+
+  margin: 0;
+
+  background: rgba(4,15,29,.99);
+  border: 1px solid var(--green);
+  border-radius: 13px;
+
+  box-shadow: 0 0 35px rgba(0,255,157,.2);
+
+  overflow: hidden;
 }
 
 .ai-header {
- display:flex;
- align-items:center;
- justify-content:space-between;
- padding:12px 14px;
- background:#071a2f;
- border-bottom:1px solid #14506a;
- font-weight:bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 17px;
+
+  background: #071a2f;
+  border-bottom: 1px solid var(--line);
 }
 
 .ai-header-title {
- display:flex;
- flex-direction:column;
- gap:5px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  font-weight: bold;
+  color: var(--green);
 }
 
 .ai-header-sub {
- color:#6abf9d;
- font-size:10px;
- font-weight:normal;
+  font-size: 10px;
+  color: var(--muted);
 }
 
+#firebaseStatus,
 #geminiStatus {
- font-size:10px;
- color:#ffbf47;
+  font-size: 10px;
 }
 
 .ai-header button {
- border:none;
- background:none;
- color:#00ff9d;
- font-size:20px;
- cursor:pointer;
+  background: transparent;
+  border: none;
+  color: var(--green);
+  font-size: 22px;
+  cursor: pointer;
 }
 
 .ai-body {
- padding:14px;
- overflow-y:auto;
- max-height:calc(100vh - 170px);
+  max-height: calc(85dvh - 65px);
+  padding: 17px;
+  overflow-y: auto;
 }
 
 .ai-description {
- color:#9fffd5;
- font-size:12px;
- line-height:1.6;
- margin-bottom:10px;
+  color: #a9e8d0;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-bottom: 15px;
 }
 
 .ai-input-row {
- display:flex;
- gap:6px;
+  display: flex;
+  gap: 8px;
 }
 
 #aiQuestion {
- flex:1;
- min-width:0;
- background:#020913;
- color:#fff;
- border:1px solid #00ff9d;
- border-radius:6px;
- padding:11px;
- font-family:monospace;
- outline:none;
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+
+  background: #020913;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+
+  color: white;
+  font-size: 13px;
 }
 
 #aiAskButton {
- background:#00a86b;
- color:#fff;
- border:none;
- border-radius:6px;
- padding:0 15px;
- font-weight:bold;
- cursor:pointer;
+  padding: 0 20px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: #00a86b;
+  color: white;
+
+  font-weight: bold;
+  cursor: pointer;
 }
 
 .ai-examples {
- display:flex;
- flex-wrap:wrap;
- gap:5px;
- margin-top:9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 13px;
 }
 
 .ai-examples button {
- background:#10283a;
- color:#8fffd2;
- border:1px solid #246078;
- border-radius:5px;
- padding:6px 8px;
- font-size:11px;
- cursor:pointer;
+  padding: 9px 11px;
+
+  background: #102b40;
+  color: #a5ffdc;
+
+  border: 1px solid #24536b;
+  border-radius: 6px;
+
+  font-size: 11px;
+  cursor: pointer;
 }
 
 .ai-result {
- margin-top:12px;
- min-height:90px;
- max-height:380px;
- overflow-y:auto;
- background:#020913;
- border:1px solid #123c55;
- border-radius:6px;
- padding:10px;
- color:#d7fff0;
- font-size:13px;
- line-height:1.6;
- white-space:normal;
- overflow-wrap:anywhere;
-}
+  margin-top: 15px;
+  min-height: 110px;
+  max-height: 300px;
+  overflow-y: auto;
 
-.ai-result-title {
- color:#00ff9d;
- font-size:15px;
- font-weight:bold;
- margin-bottom:8px;
-}
+  padding: 15px;
 
-.ai-result-item {
- padding:9px;
- margin-top:7px;
- background:#071a2f;
- border-left:3px solid #ff3333;
- border-radius:4px;
- cursor:pointer;
-}
+  background: #020913;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 
-.ai-result-item.arrived {
- border-left-color:#ff9800;
-}
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.8;
 
-.ai-result-item.done {
- border-left-color:#777;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ai-help {
- margin-top:10px;
- padding:8px;
- background:#071a2f;
- border-radius:5px;
- color:#7fbfa7;
- font-size:11px;
- line-height:1.6;
-}
-
-.ai-loading {
- color:#00ff9d;
- animation:aiBlink 1s infinite;
-}
-
-@keyframes aiBlink {
- 50% { opacity:.35; }
-}
-
-/* =================================
-   RESPONSIVE
-================================= */
-
- #map {
-  position:absolute;
-  top:46px;
-  left:0;
-  right:0;
-  bottom:0;
-  width:100%;
-  height:calc(100% - 46px);
- }
-
- #accidentCount {
-  top:auto;
-  bottom:70px;
-  left:50%;
-  font-size:12px;
-  padding:8px 10px;
-  max-width:calc(100vw - 20px);
- }
-
- #statisticsPanel {
-  top:105px;
-  left:7px;
-  width:145px;
-  padding:8px;
- }
-
- .statistics-title {
-  font-size:11px;
- }
-
- .stat-row {
-  font-size:11px;
- }
-
- #aiSearchButton {
-  right:10px;
-  bottom:15px;
-  padding:9px 11px;
-  font-size:12px;
- }
-
- #aiSearchPanel {
-  left:8px;
-  right:8px;
-  bottom:65px;
-  width:auto;
-  max-width:none;
-  max-height:75vh;
- }
-
- .ai-body {
-  max-height:calc(75vh - 55px);
- }
-
- .accident-popup {
-  min-width:220px;
- }
-
- .leaflet-popup-content {
-  font-size:13px;
-  margin:10px !important;
- }
-
- .popup-button {
-  min-height:40px;
- }
-
-@media(max-width:380px) {
-
- #statisticsPanel {
-  width:125px;
- }
-
- #accidentCount {
-  font-size:11px;
- }
-
- .ai-header {
-  padding:10px;
- }
-
- .ai-body {
-  padding:10px;
- }
-
-}
-
-/* GPS BUTTON - 우측 상단 */
-
-#gpsButton {
-  position: absolute;
-  top: 62px;
-  right: 15px;
-  left: auto;
-  bottom: auto;
-
-  z-index: 1800;
+  margin-top: 12px;
+  padding: 12px;
 
   background: #071a2f;
-  color: #00ff9d;
-  border: 2px solid #00ff9d;
-  border-radius: 8px;
+  border-radius: 7px;
 
-  padding: 11px 15px;
-  font-family: monospace;
-  font-weight: bold;
-  cursor: pointer;
-
-  box-shadow: 0 0 12px rgba(0,255,157,.45);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
 }
 
-#gpsButton:hover {
-  background: #0b3048;
+/* MAP LAYERS */
+
+.leaflet-control-layers {
+  background: rgba(4,15,29,.97) !important;
+  color: var(--green) !important;
+
+  border: 1px solid var(--green) !important;
+  border-radius: 9px !important;
+
+  box-shadow: 0 0 15px rgba(0,255,157,.2) !important;
 }
 
-/* 모바일 */
-@media(max-width:768px) {
-  #gpsButton {
-    top: 55px;
-    right: 10px;
-    left: auto;
-    bottom: auto;
+.leaflet-control-layers label {
+  color: var(--green) !important;
+  padding: 5px !important;
+}
 
-    padding: 9px 11px;
+.leaflet-control-layers input {
+  accent-color: var(--green);
+}
+
+.leaflet-control-layers-toggle {
+  background-color: #071a2f !important;
+}
+
+/* GPS COORDINATES */
+
+.mouse-coords {
+  padding: 9px 12px;
+
+  background: rgba(0,10,20,.92);
+  color: var(--green);
+
+  border: 1px solid var(--green);
+  border-radius: 7px;
+
+  font-size: 11px;
+  box-shadow: 0 0 12px rgba(0,255,157,.2);
+}
+
+/* ACCIDENT POPUP */
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+}
+
+.accident-popup {
+  min-width: 230px;
+  color: #111;
+}
+
+.accident-popup * {
+  color: #111;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1024px) and (min-width: 769px) {
+
+  #rescueControlPanel {
+    width: 290px;
+    left: 12px;
+  }
+
+  .control-section {
+    padding: 12px;
+  }
+
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+
+  header {
+    height: 50px;
+    padding: 0 12px;
+  }
+
+  .header-logo {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .header-status {
+    font-size: 9px;
+    gap: 7px;
+  }
+
+  #map {
+    top: 50px;
+    height: calc(100% - 50px);
+  }
+
+  #rescueControlPanel {
+    top: 59px;
+    left: 7px;
+
+    width: 195px;
+    max-width: calc(100vw - 14px);
+
+    max-height: calc(100dvh - 72px);
+
+    border-radius: 9px;
+  }
+
+  .control-header {
+    padding: 11px;
+    font-size: 11px;
+  }
+
+  .control-subtitle {
+    font-size: 8px;
+  }
+
+  .control-live {
+    font-size: 9px;
+  }
+
+  .control-section {
+    padding: 9px;
+  }
+
+  .control-title {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+
+  .stat-row {
+    padding: 7px;
+    margin-bottom: 5px;
+    font-size: 10px;
+  }
+
+  .stat-value {
+    font-size: 15px;
+  }
+
+  #gpsButton,
+  #aiSearchButton {
+    min-height: 42px;
+    padding: 9px 5px;
+    font-size: 10px;
+  }
+
+  #accidentCount {
+    padding: 8px;
+    font-size: 9px;
+  }
+
+  #aiSearchPanel {
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: 82dvh;
+  }
+
+  .ai-header {
+    padding: 12px;
+  }
+
+  .ai-body {
+    max-height: calc(82dvh - 55px);
+    padding: 12px;
+  }
+
+  .ai-description {
+    font-size: 11px;
+  }
+
+  #aiQuestion {
+    padding: 10px;
     font-size: 12px;
   }
-}
 
-@media(max-width:768px) {
-  #gpsButton {
-    left:10px;
-    bottom:15px;
-    padding:9px 11px;
-    font-size:12px;
-  }
-} 
-
-/* 전체 사고 현황 - 상단 중앙 */
-
-#accidentCount {
-  position: absolute;
-  top: 62px;
-  left: 50%;
-  bottom: auto;
-
-  transform: translateX(-50%);
-
-  z-index: 1500;
-
-  padding: 10px 16px;
-
-  background: rgba(0,0,0,.92);
-  color: #00ff9d;
-
-  border: 2px solid #00ff9d;
-  border-radius: 8px;
-
-  font-size: 14px;
-  font-weight: bold;
-
-  box-shadow: 0 0 12px rgba(0,255,157,.5);
-
-  white-space: nowrap;
-  pointer-events: none;
-
-  max-width: calc(100vw - 20px);
-}
-
-/* 모바일 화면 */
-
-@media(max-width:768px) {
-  #accidentCount {
-    top: 55px;
-    left: 50%;
-    bottom: auto;
-
-    transform: translateX(-50%);
-
+  #aiAskButton {
+    padding: 0 13px;
     font-size: 11px;
-    padding: 8px 10px;
-
-    white-space: normal;
-    text-align: center;
-    width: max-content;
-    max-width: calc(100vw - 160px);
   }
+
+  .ai-examples button {
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  .ai-result {
+    font-size: 11px;
+    min-height: 100px;
+  }
+
+  .leaflet-control-layers-toggle {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .mouse-coords {
+    font-size: 9px;
+    padding: 6px;
+  }
+
 }
 
-/* 실시간 사고 현황 - 하단 중앙 */
+/* SMALL MOBILE */
 
-#accidentCount {
-  position: absolute;
+@media (max-width: 380px) {
 
-  top: auto;
-  bottom: 75px;
+  #rescueControlPanel {
+    width: 170px;
+  }
 
-  left: 50%;
-  right: auto;
+  .header-logo {
+    font-size: 10px;
+  }
 
-  transform: translateX(-50%);
+  .header-status {
+    font-size: 8px;
+  }
 
-  z-index: 1500;
+}
 
-  padding: 10px 16px;
+/* LANDSCAPE MOBILE */
 
-  background: rgba(0,0,0,.92);
-  color: #00ff9d;
+@media (max-width: 768px) and (orientation: landscape) {
 
-  border: 2px solid #00ff9d;
-  border-radius: 8px;
+  #rescueControlPanel {
+    max-height: calc(100dvh - 62px);
+  }
 
-  font-size: 13px;
-  font-weight: bold;
+  #aiSearchPanel {
+    max-height: 90dvh;
+  }
 
-  white-space: nowrap;
+  .ai-body {
+    max-height: calc(90dvh - 55px);
+  }
+
+}
+
+
+/* HEADER CLOCK */
+
+.version {
+  color: #ffffff;
+  font-size: 11px;
+}
+
+#headerClock {
+  display: inline-block;
+  min-width: 85px;
   text-align: center;
 
-  max-width: calc(100vw - 20px);
+  color: #00ff9d;
+  font-family: monospace;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 2px;
 
-  box-shadow: 0 0 12px rgba(0,255,157,.5);
+  text-shadow: 0 0 10px rgba(0,255,157,.6);
+}
 
-  pointer-events: none;
+.command-label {
+  color: #82aa9c;
+  font-size: 10px;
+}
+
+@media(max-width:768px) {
+  #headerClock {
+    min-width: 65px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .command-label {
+    display: none;
+  }
+}
+
+
+/* =================================
+   RESCUE COMMAND CENTER HEADER
+   통합 상단 배치
+================================= */
+
+#mainHeader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  height: 88px;
+  padding: 0 20px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+
+  background: rgba(5,16,31,.98);
+  border-bottom: 1px solid #16435a;
+
+  z-index: 3000;
+}
+
+.header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.header-command {
+  color: #82aa9c;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+#headerClock {
+  color: #00ff9d;
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+#map {
+  top: 88px;
+  height: calc(100% - 88px);
+}
+
+/* 관제 패널을 헤더 바로 아래 배치 */
+#rescueControlPanel {
+  top: 98px;
+  max-height: calc(100dvh - 110px);
 }
 
 /* 모바일 */
-@media(max-width:768px) {
-  #accidentCount {
-    bottom: 75px;
+@media (max-width: 768px) {
 
-    left: 50%;
-    transform: translateX(-50%);
-
-    font-size: 11px;
-    padding: 8px 10px;
-
-    white-space: normal;
-    width: max-content;
-    max-width: calc(100vw - 20px);
+  #mainHeader {
+    height: 72px;
+    padding: 0 10px;
+    gap: 3px;
   }
-} 
+
+  .header-logo {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .version {
+    font-size: 9px;
+  }
+
+  .header-status {
+    gap: 7px;
+  }
+
+  #headerClock {
+    font-size: 12px;
+    min-width: 65px;
+  }
+
+  .header-command {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  #map {
+    top: 72px;
+    height: calc(100% - 72px);
+  }
+
+  #rescueControlPanel {
+    top: 81px;
+    max-height: calc(100dvh - 91px);
+  }
+}
+
+
+/* =====================================
+   ALL WINDOWS TOP ALIGNMENT
+   모든 관제 창 상단 배치
+===================================== */
+
+/* 상단 헤더 */
+#mainHeader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3000;
+}
+
+/* 왼쪽 관제 패널 */
+#rescueControlPanel {
+  position: fixed;
+  top: 98px;
+  left: 18px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  z-index: 2500;
+}
+
+/* Gemini AI 창 상단 배치 */
+#aiSearchPanel {
+  position: fixed;
+
+  top: 98px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  width: 600px;
+  max-width: calc(100vw - 30px);
+
+  max-height: calc(100dvh - 110px);
+
+  margin: 0;
+
+  overflow: hidden;
+
+  z-index: 5000;
+}
+
+/* AI 내부 스크롤 */
+.ai-body {
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+}
+
+/* 태블릿 */
+@media (max-width: 1024px) {
+  #aiSearchPanel {
+    width: 550px;
+  }
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+  #rescueControlPanel {
+    top: 81px;
+    left: 7px;
+  }
+
+  #aiSearchPanel {
+    top: 81px;
+    left: 8px;
+
+    transform: none;
+
+    width: calc(100vw - 16px);
+    max-width: none;
+
+    max-height: calc(100dvh - 91px);
+  }
+
+  .ai-body {
+    max-height: calc(100dvh - 155px);
+  }
+}
+
+
+/* =====================================
+   SEARCH & RESCUE AI
+   ALL WINDOWS TOP ALIGNMENT
+   FINAL OVERRIDE
+===================================== */
+
+/* 공통 상단 헤더 */
+#mainHeader {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 88px !important;
+  z-index: 3000 !important;
+}
+
+/* 지도 */
+#map {
+  position: fixed !important;
+  top: 88px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: calc(100dvh - 88px) !important;
+  z-index: 1 !important;
+}
+
+/* 왼쪽 구조대 관제창 */
+#rescueControlPanel {
+  position: fixed !important;
+  top: 98px !important;
+  left: 18px !important;
+  right: auto !important;
+
+  max-height: calc(100dvh - 110px) !important;
+  overflow-y: auto !important;
+
+  z-index: 2500 !important;
+}
+
+/* Gemini AI 창 */
+#aiSearchPanel {
+  position: fixed !important;
+
+  top: 98px !important;
+  left: 50% !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 600px !important;
+  max-width: calc(100vw - 30px) !important;
+
+  max-height: calc(100dvh - 110px) !important;
+
+  margin: 0 !important;
+  overflow: hidden !important;
+
+  z-index: 5000 !important;
+}
+
+/* Gemini 내부 스크롤 */
+.ai-body {
+  max-height: calc(100dvh - 180px) !important;
+  overflow-y: auto !important;
+}
+
+/* 태블릿 */
+@media (max-width: 1024px) and (min-width: 769px) {
+
+  #rescueControlPanel {
+    left: 12px !important;
+    width: 290px !important;
+  }
+
+  #aiSearchPanel {
+    width: 550px !important;
+  }
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+  #mainHeader {
+    height: 72px !important;
+    padding: 0 10px !important;
+  }
+
+  #map {
+    top: 72px !important;
+    height: calc(100dvh - 72px) !important;
+  }
+
+  #rescueControlPanel {
+    top: 81px !important;
+    left: 7px !important;
+    width: 195px !important;
+    max-width: calc(100vw - 14px) !important;
+    max-height: calc(100dvh - 91px) !important;
+  }
+
+  #aiSearchPanel {
+    top: 81px !important;
+    left: 50% !important;
+    right: auto !important;
+
+    transform: translateX(-50%) !important;
+
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+
+    max-height: calc(100dvh - 91px) !important;
+  }
+
+  .ai-body {
+    max-height: calc(100dvh - 155px) !important;
+  }
+}
+
+/* 작은 모바일 */
+@media (max-width: 380px) {
+
+  #rescueControlPanel {
+    width: 170px !important;
+  }
+
+}
+
+/* 모바일 가로 화면 */
+@media (max-width: 768px) and (orientation: landscape) {
+
+  #aiSearchPanel {
+    max-height: calc(100dvh - 85px) !important;
+  }
+
+  .ai-body {
+    max-height: calc(100dvh - 145px) !important;
+  }
+}
+
+
+
+
+/* =========================================
+   GEMINI AI 중앙 하단 단독 배치
+========================================= */
+
+#aiSearchPanel {
+  position: fixed !important;
+
+  top: auto !important;
+  bottom: 20px !important;
+
+  left: 50% !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 600px !important;
+  max-width: calc(100vw - 30px) !important;
+
+  max-height: 65dvh !important;
+
+  margin: 0 !important;
+
+  z-index: 5000 !important;
+
+  border: 1px solid #00ff9d !important;
+  border-radius: 13px !important;
+
+  background: rgba(4,15,29,.98) !important;
+
+  box-shadow:
+    0 0 25px rgba(0,255,157,.2),
+    0 10px 35px rgba(0,0,0,.5) !important;
+
+  overflow: hidden !important;
+}
+
+/* AI 내부 스크롤 */
+#aiSearchPanel .ai-body {
+  max-height: calc(65dvh - 65px) !important;
+  overflow-y: auto !important;
+}
+
+/* 모바일 중앙 하단 */
+@media (max-width: 768px) {
+
+  #aiSearchPanel {
+    top: auto !important;
+    bottom: 10px !important;
+
+    left: 50% !important;
+    right: auto !important;
+
+    transform: translateX(-50%) !important;
+
+    width: calc(100vw - 20px) !important;
+    max-width: none !important;
+
+    max-height: 70dvh !important;
+  }
+
+  #aiSearchPanel .ai-body {
+    max-height: calc(70dvh - 65px) !important;
+  }
+
+}
+
+/* 모바일 가로 */
+@media (max-width: 768px) and (orientation: landscape) {
+
+  #aiSearchPanel {
+    bottom: 8px !important;
+    max-height: 85dvh !important;
+  }
+
+  #aiSearchPanel .ai-body {
+    max-height: calc(85dvh - 65px) !important;
+  }
+
+}
+
+
+/* =====================================
+   GEMINI AI 완전 독립 배치
+===================================== */
+
+/* Gemini 독립 시작 영역 */
+#geminiStandalone {
+  position: fixed !important;
+
+  left: 50% !important;
+  bottom: 20px !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 330px;
+  padding: 15px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  background: rgba(4,15,29,.97);
+
+  border: 1px solid #00ff9d;
+  border-radius: 12px;
+
+  box-shadow: 0 0 22px rgba(0,255,157,.2);
+
+  z-index: 4500;
+}
+
+.gemini-standalone-title {
+  color: #00ff9d;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 분석 시작 버튼 */
+#geminiStandalone #aiSearchButton {
+  width: 100%;
+  min-height: 45px;
+
+  background: #0a2938;
+  border: 1px solid #00ff9d;
+  border-radius: 8px;
+
+  color: #00ff9d;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* 실제 Gemini 분석창 */
+#aiSearchPanel {
+  position: fixed !important;
+
+  top: auto !important;
+  bottom: 155px !important;
+
+  left: 50% !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 600px !important;
+  max-width: calc(100vw - 30px) !important;
+
+  max-height: 65dvh !important;
+
+  z-index: 5000 !important;
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+  #geminiStandalone {
+    bottom: 10px !important;
+
+    width: 260px;
+    padding: 10px;
+  }
+
+  .gemini-standalone-title {
+    font-size: 12px;
+  }
+
+  #aiSearchPanel {
+    bottom: 125px !important;
+
+    width: calc(100vw - 20px) !important;
+    max-height: 65dvh !important;
+  }
+
+}
+
+/* GEMINI AI 중앙 하단 고정 */
+
+#geminiStandalone {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 20px !important;
+  top: auto !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 330px !important;
+  z-index: 4500 !important;
+}
+
+#aiSearchPanel {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 150px !important;
+  top: auto !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 600px !important;
+  max-width: calc(100vw - 30px) !important;
+
+  z-index: 5000 !important;
+}
+
+@media (max-width: 768px) {
+  #geminiStandalone {
+    bottom: 10px !important;
+    width: 260px !important;
+  }
+
+  #aiSearchPanel {
+    bottom: 125px !important;
+    width: calc(100vw - 20px) !important;
+  }
+}
+
+
+/* =====================================
+   GEMINI AI 독립 배치 최종 고정
+===================================== */
+
+#geminiStandalone {
+  position: fixed !important;
+
+  left: 50% !important;
+  bottom: 20px !important;
+  top: auto !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 330px !important;
+  padding: 15px !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 12px !important;
+
+  background: rgba(4,15,29,.98) !important;
+  border: 1px solid #00ff9d !important;
+  border-radius: 12px !important;
+
+  box-shadow: 0 0 22px rgba(0,255,157,.2) !important;
+
+  z-index: 6000 !important;
+}
+
+.gemini-standalone-title {
+  color: #00ff9d !important;
+  font-size: 15px !important;
+  font-weight: bold !important;
+  text-align: center !important;
+}
+
+#geminiStandalone #aiSearchButton {
+  width: 100% !important;
+  min-height: 45px !important;
+}
+
+/* 실제 분석창은 독립 영역 위에 표시 */
+#aiSearchPanel {
+  position: fixed !important;
+
+  top: auto !important;
+  bottom: 155px !important;
+
+  left: 50% !important;
+  right: auto !important;
+
+  transform: translateX(-50%) !important;
+
+  width: 600px !important;
+  max-width: calc(100vw - 30px) !important;
+
+  z-index: 6001 !important;
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+  #geminiStandalone {
+    bottom: 12px !important;
+    width: 260px !important;
+  }
+
+  #aiSearchPanel {
+    bottom: 125px !important;
+    width: calc(100vw - 20px) !important;
+  }
+
+}
+
 </style>
 </head>
 
 <body>
 
-<header>
-🛰 SEARCH & RESCUE AI Ver3.0
+<!-- HEADER -->
+<header id="mainHeader">
+  <div class="header-main">
+    <div class="header-logo">
+      🛰 SEARCH & RESCUE AI
+      <span class="version">VER 4.0</span>
+    </div>
+
+    <div class="header-status">
+      <span class="live-indicator">LIVE</span>
+      <span id="headerClock">00:00:00</span>
+    </div>
+  </div>
+
+  <div class="header-command">
+    COMMAND CENTER
+  </div>
 </header>
 
-<div id="accidentCount">
- 🆘 사고정보 조회 중...
-</div>
-
-<!-- 통계 -->
-
-<div id="statisticsPanel">
-
- <div class="statistics-title">
-  📊 실시간 사고 현황
- </div>
-
- <div class="stat-row">
-  <span>전체 사고</span>
-  <span id="statTotal" class="stat-value">0</span>
- </div>
-
- <div class="stat-row">
-  <span>🔴 접수</span>
-  <span id="statReceived" class="stat-value">0</span>
- </div>
-
- <div class="stat-row">
-  <span>🟠 현장도착</span>
-  <span id="statArrived" class="stat-value">0</span>
- </div>
-
- <div class="stat-row">
-  <span>⚫ 완료</span>
-  <span id="statDone" class="stat-value">0</span>
- </div>
-
-</div>
-
-<!-- 지도 -->
+<!-- MAP -->
 
 <div id="map"></div>
-<button
-  id="gpsButton"
-  type="button"
-  onclick="window.RescueMap.locateUser()">
-  📍 내 위치
-</button> 
 
-<!-- AI 버튼 -->
 
-<button
- id="aiSearchButton"
- type="button">
- 🧠 GEMINI 구조대 AI
-</button>
+<!-- =====================================
+ SEARCH & RESCUE AI
+ 통합 구조대 관제 패널
+===================================== -->
 
-<!-- AI 패널 -->
+<div id="rescueControlPanel">
 
-<div id="aiSearchPanel">
+  <!-- HEADER -->
 
- <div class="ai-header">
+  <div class="control-header">
 
-  <div class="ai-header-title">
+    <div>
+      🛰 RESCUE COMMAND CENTER
 
-   <span>🧠 Gemini AI 구조대 비서</span>
+      <div class="control-subtitle">
+        SEARCH & RESCUE AI Ver4.0
+      </div>
+    </div>
 
-   <span class="ai-header-sub">
-    SEARCH & RESCUE AI Ver3.0
-   </span>
-
-   <span id="firebaseStatus">
- 🟡 Firebase 연결 확인 중
-</span>
-
-<span id="geminiStatus">
- 🟡 Gemini 연결 확인 중
-</span>
+    <span class="control-live">
+      ● LIVE
+    </span>
 
   </div>
 
-  <button id="aiCloseButton" type="button">
-   ✕
+  <!-- 실시간 사고 통계 -->
+
+  <div class="control-section">
+
+    <div class="control-title">
+      📊 실시간 사고 현황
+    </div>
+
+    <div id="statisticsPanel">
+
+      <div class="stat-row">
+        <span>전체 사고</span>
+        <span id="statTotal" class="stat-value">0</span>
+      </div>
+
+      <div class="stat-row">
+        <span>🔴 접수</span>
+        <span id="statReceived" class="stat-value">0</span>
+      </div>
+
+      <div class="stat-row">
+        <span>🟠 현장도착</span>
+        <span id="statArrived" class="stat-value">0</span>
+      </div>
+
+      <div class="stat-row">
+        <span>⚫ 완료</span>
+        <span id="statDone" class="stat-value">0</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- GPS 위치 -->
+
+  <div class="control-section">
+
+    <div class="control-title">
+      📍 위치 및 GPS
+    </div>
+
+    <button
+      id="gpsButton"
+      type="button"
+      onclick="window.RescueMap.locateUser()">
+
+      📍 내 위치 확인
+
+    </button>
+
+  </div>
+
+</div>  <!-- rescueControlPanel 종료 -->
+
+
+<!-- =====================================
+     GEMINI AI 독립 관제 영역
+===================================== -->
+
+<div id="geminiStandalone">
+
+  <div class="gemini-standalone-title">
+    🧠 GEMINI 구조대 AI
+  </div>
+
+  <button
+    id="aiSearchButton"
+    type="button">
+    🧠 Gemini AI 분석 시작
   </button>
-
- </div>
-
- <div class="ai-body">
-
-  <div class="ai-description">
-   구조대 AI 비서에게 자연어로 질문하세요.
-   실제 사고 데이터와 현재 지도 범위를 분석합니다.
-  </div>
-
-  <div class="ai-input-row">
-
-   <input
-    id="aiQuestion"
-    type="text"
-    placeholder="예: 현재 사고 현황을 분석해줘"
-    autocomplete="off">
-
-   <button id="aiAskButton" type="button">
-    질문
-   </button>
-
-  </div>
-
-  <div class="ai-examples">
-
-   <button data-question="현재 사고 현황을 분석해줘">
-    현재 사고
-   </button>
-
-   <button data-question="현재 지도에 표시된 사고를 분석해줘">
-    지도 분석
-   </button>
-
-   <button data-question="10분 이상 미처리 사고 찾아줘">
-    10분 이상
-   </button>
-
-   <button data-question="접수 사고 보여줘">
-    접수
-   </button>
-
-   <button data-question="현장도착 사고 보여줘">
-    현장도착
-   </button>
-
-   <button data-question="완료 사고 보여줘">
-    완료
-   </button>
-
-   <button data-question="가장 오래된 사고 보여줘">
-    오래된 사고
-   </button>
-
-   <button data-question="이 웹사이트의 모든 기능을 설명해줘">
-    사이트 기능
-   </button>
-
-  </div>
-
-  <div id="aiResult" class="ai-result">
-   질문을 입력해주세요.
-  </div>
-
-  <div class="ai-help">
-   • 전체 사고 데이터 분석
-   <br>
-   • 현재 지도 범위 내 사고 분석
-   <br>
-   • 사고번호 및 전송번호 검색
-   <br>
-   • 미처리 사고 분석
-   <br>
-   • 사고 유형 및 위치 검색
-   <br>
-   • Gemini 연결 실패 시 로컬 검색
-  </div>
-
- </div>
 
 </div>
 
-<audio id="alertSound" preload="none">
- <source
-  src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"
-  type="audio/ogg">
-</audio>
+<!-- 기존 aiSearchPanel은 이 위치에 그대로 유지 -->
+  <!-- GEMINI AI -->
 
+    <div id="aiSearchPanel">
+
+      <div class="ai-header">
+
+        <div class="ai-header-title">
+
+          <span>🧠 Gemini AI 구조대 비서</span>
+
+          <span class="ai-header-sub">
+            SEARCH & RESCUE AI Ver3.0
+          </span>
+
+          <span id="firebaseStatus">
+            🟡 Firebase 연결 확인 중
+          </span>
+
+          <span id="geminiStatus">
+            🟡 Gemini 연결 확인 중
+          </span>
+
+        </div>
+
+        <button
+          id="aiCloseButton"
+          type="button">
+          ✕
+        </button>
+
+      </div>
+
+      <div class="ai-body">
+
+        <div class="ai-description">
+          구조대 AI 비서에게 자연어로 질문하세요.
+          실제 사고 데이터와 현재 지도 범위를 분석합니다.
+        </div>
+
+        <div class="ai-input-row">
+
+          <input
+            id="aiQuestion"
+            type="text"
+            placeholder="예: 현재 사고 현황을 분석해줘"
+            autocomplete="off">
+
+          <button
+            id="aiAskButton"
+            type="button">
+            질문
+          </button>
+
+        </div>
+
+        <div class="ai-examples">
+
+          <button data-question="현재 사고 현황을 분석해줘">
+            현재 사고
+          </button>
+
+          <button data-question="현재 지도에 표시된 사고를 분석해줘">
+            지도 분석
+          </button>
+
+          <button data-question="10분 이상 미처리 사고 찾아줘">
+            10분 이상
+          </button>
+
+          <button data-question="접수 사고 보여줘">
+            접수
+          </button>
+
+          <button data-question="현장도착 사고 보여줘">
+            현장도착
+          </button>
+
+          <button data-question="완료 사고 보여줘">
+            완료
+          </button>
+
+          <button data-question="가장 오래된 사고 보여줘">
+            오래된 사고
+          </button>
+
+          <button data-question="이 웹사이트의 모든 기능을 설명해줘">
+            사이트 기능
+          </button>
+
+        </div>
+
+        <div id="aiResult" class="ai-result">
+          질문을 입력해주세요.
+        </div>
+
+        <div class="ai-help">
+          • 전체 사고 데이터 분석<br>
+          • 현재 지도 범위 내 사고 분석<br>
+          • 사고번호 및 전송번호 검색<br>
+          • 미처리 사고 분석<br>
+          • 사고 유형 및 위치 검색<br>
+          • Gemini 연결 실패 시 로컬 검색
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- 알림음 -->
+
+<audio id="alertSound" preload="none">
+  <source
+    src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"
+    type="audio/ogg">
+</audio>
 
 <!-- ==========================================
  SEARCH & RESCUE AI Ver3.0
@@ -918,26 +1627,118 @@ header {
     return;
   }
 
-  // 대한민국 중심 좌표
-  const DEFAULT_CENTER = [36.35, 127.85];
-  const DEFAULT_ZOOM = 7;
+/* =================================
+   대한민국 초기 지도
+   광주 무등산 중심
+================================= */
 
-  // 지도 생성
-  const map = L.map("map", {
-    center: DEFAULT_CENTER,
-    zoom: DEFAULT_ZOOM,
-    zoomControl: true,
-    preferCanvas: true
-  });
+// 무등산 중심 좌표
+const DEFAULT_CENTER = [35.1145, 126.9882];
 
-  // 지도 타일
+// 지도 생성
+const map = L.map("map", {
+  center: DEFAULT_CENTER,
+  zoom: 11,
+  zoomControl: true,
+  preferCanvas: true
+});
+
+// =================================
+// 1. 일반 지도
+// =================================
+
+const normalMap = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 2. 지형도
+// =================================
+
+const terrainMap = L.tileLayer(
+  "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  {
+    attribution:
+      "Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap",
+    maxZoom: 17
+  }
+);
+
+// =================================
+// 3. 위성지도
+// =================================
+
+const satelliteMap = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    attribution:
+      "Tiles &copy; Esri",
+    maxZoom: 19
+  }
+);
+
+// =================================
+// 4. 하이브리드 지도
+// 위성영상 + 지명 및 경계선
+// =================================
+
+const hybridMap = L.layerGroup([
+  satelliteMap,
+
   L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
     {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
+      attribution: "Labels &copy; Esri",
+      maxZoom: 19,
+      opacity: 1
     }
-  ).addTo(map);
+  )
+]);
+
+// =================================
+// 기본 지도 설정
+// =================================
+
+// 최초 실행은 일반 지도
+normalMap.addTo(map);
+
+// =================================
+// 지도 선택 컨트롤
+// =================================
+
+const baseMaps = {
+  "🗺 일반지도": normalMap,
+  "⛰ 지형도": terrainMap,
+  "🛰 위성지도": satelliteMap,
+  "🌏 하이브리드": hybridMap
+};
+
+// =================================
+// 무등산 중 화면 표시
+// =================================
+
+// 최초 접속 시 무등산 중심 표시
+map.setView(
+  [35.1145, 126.9882],
+  11,
+  {
+    animate: false
+  }
+);
+ 
+// 지도 선택 컨트롤 생성
+const layerControl = L.control.layers(
+  baseMaps,
+  null,
+  {
+    position: "bottomright",
+    collapsed: false
+  }
+).addTo(map);
 
   // 사고 마커 그룹
   const accidentLayer = L.layerGroup().addTo(map);
@@ -1269,9 +2070,6 @@ header {
   const statusElement =
     document.getElementById("firebaseStatus");
 
-  const countElement =
-    document.getElementById("accidentCount");
-
   // 연결 상태
   function setStatus(message, color) {
     if (!statusElement) return;
@@ -1438,16 +2236,6 @@ header {
 
       }
     );
-
-    if (countElement) {
-
-      countElement.textContent =
-        "🆘 전체 사고 " + total +
-        "건 | 🔴 접수 " + received +
-        "건 | 🟠 현장도착 " + arrived +
-        "건 | ⚫ 완료 " + done + "건";
-
-    }
 
   }
 
@@ -1691,8 +2479,6 @@ header {
   connect();
 
 })();
-</script>
-
 </script>
 
 <!-- ==========================================
@@ -2351,6 +3137,91 @@ ${JSON.stringify(safeData)}
 
 })();
 
+/* =================================
+   RESCUE COMMAND CENTER CLOCK
+   안정적인 시계 실행
+================================= */
+
+(function () {
+  "use strict";
+
+  function startRescueClock() {
+
+    const clock = document.getElementById("headerClock");
+
+    if (!clock) {
+      console.error("headerClock 요소를 찾을 수 없습니다.");
+      return;
+    }
+
+    function updateClock() {
+
+      const now = new Date();
+
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+
+      clock.textContent =
+        hours + ":" + minutes + ":" + seconds;
+    }
+
+    updateClock();
+
+    setInterval(updateClock, 1000);
+
+    console.log("RESCUE CLOCK 정상 작동");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      startRescueClock,
+      { once: true }
+    );
+  } else {
+    startRescueClock();
+  }
+
+})();
+
+ /* SEARCH & RESCUE AI CLOCK */
+
+(function () {
+
+  function runClock() {
+
+    const clock = document.getElementById("headerClock");
+
+    if (!clock) {
+      console.error("시계 HTML 요소가 없습니다.");
+      return;
+    }
+
+    function updateClock() {
+
+      const now = new Date();
+
+      clock.innerHTML =
+        now.toLocaleTimeString("ko-KR", {
+          hour12: false,
+          timeZone: "Asia/Seoul"
+        });
+
+    }
+
+    updateClock();
+
+    window.setInterval(updateClock, 1000);
+
+    console.log("시계 실행 성공");
+
+  }
+
+  runClock();
+
+})();
 </script>
+
 </body>
 </html>
