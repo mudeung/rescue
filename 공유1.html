@@ -520,6 +520,166 @@ header{
 
 }
 
+.rescue-detail{
+    min-width:280px;
+    max-width:340px;
+    color:#111;
+}
+
+.rescue-detail-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+    font-size:12px;
+}
+
+.rescue-detail-table th,
+.rescue-detail-table td{
+    border:1px solid #ddd;
+    padding:7px 5px;
+    text-align:left;
+    vertical-align:top;
+}
+
+.rescue-detail-table th{
+    background:#eaf1f5;
+    font-weight:bold;
+}
+
+.rescue-detail-table td:first-child{
+    width:85px;
+    font-weight:bold;
+    background:#f5f5f5;
+}
+
+.rescue-popup-buttons{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    margin-top:12px;
+}
+
+.rescue-popup-button{
+    display:block;
+    padding:9px 5px;
+    border:0;
+    border-radius:5px;
+    background:#1769aa;
+    color:white!important;
+    text-decoration:none;
+    text-align:center;
+    font-size:12px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.rescue-completed-message{
+    margin-top:12px;
+    padding:10px;
+    background:#eee;
+    color:#555;
+    border-radius:5px;
+    text-align:center;
+    font-weight:bold;
+} 
+
+
+/* =========================================
+   산악사고 상세 팝업 디자인
+========================================= */
+
+.rescue-detail {
+    min-width: 280px;
+    max-width: 340px;
+    color: #111;
+    font-family: Arial, "Malgun Gothic", sans-serif;
+}
+
+.rescue-detail .popup-title {
+    color: #b00000;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.rescue-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+.rescue-detail-table th,
+.rescue-detail-table td {
+    border: 1px solid #ddd;
+    padding: 8px 6px;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.5;
+}
+
+.rescue-detail-table th {
+    background: #eaf1f5;
+    font-weight: bold;
+    text-align: center;
+}
+
+.rescue-detail-table td:first-child {
+    width: 85px;
+    font-weight: bold;
+    background: #f5f5f5;
+    white-space: nowrap;
+}
+
+.rescue-detail-table td:last-child {
+    word-break: break-word;
+}
+
+.rescue-popup-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.rescue-popup-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 36px;
+    padding: 8px 5px;
+    border: none;
+    border-radius: 5px;
+    background: #1769aa;
+    color: white !important;
+    text-decoration: none;
+    text-align: center;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.rescue-popup-button:hover {
+    opacity: 0.85;
+}
+
+.rescue-popup-button.share-button {
+    grid-column: 1 / -1;
+    background: #00a86b;
+}
+
+.rescue-completed-message {
+    margin-top: 12px;
+    padding: 11px 6px;
+    background: #eeeeee;
+    color: #555;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 12px;
+}
+ 
 </style>
 </head>
 
@@ -746,55 +906,135 @@ function createAccidentMarker(item){
 
  const marker=L.marker([lat,lng],{icon});
 
- const popup=`
- <div class="accident-popup">
-  <div class="popup-title">
-   🚨 ${escapeHTML(item.title||item.type||"사고 정보")}
-  </div>
+ 
+const status = normalizeStatus(item.status);
+const completed = status === "완료";
 
-  <div class="popup-status" style="background:${color}">
-   ${escapeHTML(normalizeStatus(item.status))}
-  </div>
+const phone = item.phone || "";
+const situation = item.situation || "-";
+const receivedAt = item.startTime || "-";
+const elapsed = item.elapsedTime || "-";
+const completedAt = item.completedAt || "-";
 
-  <div class="popup-row">
-   <span class="popup-label">사고번호:</span>
-   ${escapeHTML(item.accidentNumber||item.id||"-")}
-  </div>
+const kakaoMapUrl =
+    `https://map.kakao.com/link/map/무등산 사고위치,${lat},${lng}`;
 
-  <div class="popup-row">
-   <span class="popup-label">전송번호:</span>
-   <span class="transmission-number">
-    ${escapeHTML(item.transmissionNumber||"-")}
-   </span>
-  </div>
+const popup = `
+<div class="accident-popup rescue-detail">
 
-  <div class="popup-row">
-   <span class="popup-label">주소:</span>
-   ${escapeHTML(item.address||"위치 정보 없음")}
-  </div>
+    <div class="popup-title">
+        🆘 무등산 산악사고 위치
+    </div>
 
-  <div class="popup-row">
-   <span class="popup-label">좌표:</span>
-   ${lat.toFixed(6)}, ${lng.toFixed(6)}
-  </div>
+    <div class="popup-status"
+         style="background:${color};width:fit-content">
+        ${completed ? "⚫ 처리완료" : escapeHTML(status)}
+    </div>
 
-  <div class="popup-buttons">
-   <button class="popup-button map-button"
-    onclick="RescueMap.moveToAccident('${escapeHTML(item.id)}')">
-    위치 이동
-   </button>
+    <table class="rescue-detail-table">
 
-   <button class="popup-button arrive-button"
-    onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','현장도착')">
-    현장도착
-   </button>
+        <tr>
+            <th>항목</th>
+            <th>내용</th>
+        </tr>
 
-   <button class="popup-button complete-button"
-    onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','완료')">
-    완료 처리
-   </button>
-  </div>
- </div>`;
+        <tr>
+            <td>사고번호</td>
+            <td>${escapeHTML(item.accidentNumber || item.id)}</td>
+        </tr>
+
+        <tr>
+            <td>전송번호</td>
+            <td>${escapeHTML(item.transmissionNumber || "-")}</td>
+        </tr>
+
+        <tr>
+            <td>신고유형</td>
+            <td>${escapeHTML(item.type || "-")}</td>
+        </tr>
+
+        <tr>
+            <td>사고상황</td>
+            <td>${escapeHTML(situation)}</td>
+        </tr>
+
+        <tr>
+            <td>주소</td>
+            <td>${escapeHTML(item.address || "-")}</td>
+        </tr>
+
+        <tr>
+            <td>연락처</td>
+            <td>${escapeHTML(phone || "-")}</td>
+        </tr>
+
+        <tr>
+            <td>접수시간</td>
+            <td>${escapeHTML(receivedAt)}</td>
+        </tr>
+
+        <tr>
+            <td>경과시간</td>
+            <td>${escapeHTML(elapsed)}</td>
+        </tr>
+
+        <tr>
+            <td>완료시간</td>
+            <td>${escapeHTML(completedAt)}</td>
+        </tr>
+
+        <tr>
+            <td>위치</td>
+            <td>${lat.toFixed(6)}, ${lng.toFixed(6)}</td>
+        </tr>
+
+    </table>
+
+    <div class="rescue-popup-buttons">
+
+        ${phone ? `
+        <a class="rescue-popup-button"
+           href="tel:${escapeHTML(phone)}">
+            📞 연락하기
+        </a>
+        ` : ""}
+
+        <a class="rescue-popup-button"
+           href="${kakaoMapUrl}"
+           target="_blank"
+           rel="noopener">
+            🗺 카카오맵
+        </a>
+
+        <button class="rescue-popup-button share-button"
+            onclick="RescueMap.shareAccident('${escapeHTML(item.id)}')">
+            📍 카카오톡 공유
+        </button>
+
+    </div>
+
+    ${completed ? `
+        <div class="rescue-completed-message">
+            ⚫ 처리 완료된 신고입니다.
+        </div>
+    ` : `
+        <div class="popup-buttons">
+
+            <button class="popup-button arrive-button"
+                onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','현장도착')">
+                현장도착
+            </button>
+
+            <button class="popup-button complete-button"
+                onclick="RescueFirebase.updateAccidentStatus('${escapeHTML(item.id)}','완료')">
+                완료 처리
+            </button>
+
+        </div>
+    `}
+
+</div>`;
+
 
  marker.bindPopup(popup);
 
@@ -878,15 +1118,101 @@ function locateUser(){
  );
 }
 
+
 window.RescueMap={
+
  map,
+
  accidentLayer,
+
  renderAccidents,
+
  moveToAccident,
+
  locateUser,
+
  escapeHTML,
- normalizeStatus
+
+ normalizeStatus,
+
+ // =====================================
+ // 카카오톡 사고정보 공유
+ // =====================================
+
+ shareAccident(id){
+
+    const item=(window.RescueAccidents||[]).find(
+        a=>String(a.id)===String(id)
+    );
+
+    if(!item){
+        alert("사고정보를 찾을 수 없습니다.");
+        return;
+    }
+
+    const lat=Number(item.lat);
+    const lng=Number(item.lng);
+
+    const message=`
+🆘 무등산 산악사고 위치
+
+사고번호: ${item.accidentNumber}
+전송번호: ${item.transmissionNumber}
+신고유형: ${item.type}
+사고상황: ${item.situation}
+주소: ${item.address}
+연락처: ${item.phone}
+접수시간: ${item.startTime}
+경과시간: ${item.elapsedTime}
+완료시간: ${item.completedAt}
+
+위치: ${lat.toFixed(6)}, ${lng.toFixed(6)}
+
+🗺 카카오맵
+https://map.kakao.com/link/map/무등산 사고위치,${lat},${lng}
+
+처리상태: ${item.status}
+`;
+
+    // 휴대전화 공유창 실행
+    if(navigator.share){
+
+        navigator.share({
+            title:"무등산 산악사고 위치",
+            text:message
+        }).catch(error=>{
+
+            if(error.name!=="AbortError"){
+                console.error("공유 오류:",error);
+            }
+
+        });
+
+    }
+
+    // 공유 API 미지원 시 복사
+    else if(navigator.clipboard){
+
+        navigator.clipboard.writeText(message)
+        .then(()=>{
+            alert("사고정보가 복사되었습니다.");
+        })
+        .catch(()=>{
+            alert("사고정보 복사에 실패했습니다.");
+        });
+
+    }
+
+    else{
+
+        alert("이 브라우저에서는 공유 기능을 지원하지 않습니다.");
+
+    }
+
+ }
+
 };
+
 
 document.getElementById("gpsButton")
  ?.addEventListener("click",locateUser);
@@ -1006,19 +1332,64 @@ function normalizeAccident(item,index){
   "timestamp","접수시간","date","datetime"
  ]);
 
- return {
-  ...item,
-  id:String(id),
-  accidentNumber:String(id),
-  transmissionNumber:String(transmission||""),
-  title:String(type||"사고 정보"),
-  type:String(type||"기타"),
-  status:normalizeStatus(status),
-  lat,
-  lng,
-  address:String(address||"위치 정보 없음"),
-  startTime:String(startTime||"")
- };
+ 
+return {
+    ...item,
+
+    id: String(id),
+
+    accidentNumber: String(
+        readField(item, [
+            "accidentNumber",
+            "accident_number",
+            "사고번호",
+            "id"
+        ]) || id
+    ),
+
+    transmissionNumber: String(transmission || ""),
+
+    title: String(type || "사고 정보"),
+
+    type: String(type || "기타"),
+
+    status: normalizeStatus(status),
+
+    lat,
+    lng,
+
+    address: String(address || "위치 정보 없음"),
+
+    startTime: String(startTime || ""),
+
+    // 추가 상세정보
+    phone: String(readField(item, [
+        "phone",
+        "contact",
+        "연락처",
+        "전화번호"
+    ]) || ""),
+
+    situation: String(readField(item, [
+        "situation",
+        "description",
+        "accidentSituation",
+        "사고상황"
+    ]) || "-"),
+
+    elapsedTime: String(readField(item, [
+        "elapsedTime",
+        "elapsed",
+        "경과시간"
+    ]) || "-"),
+
+    completedAt: String(readField(item, [
+        "completedAt",
+        "completed_at",
+        "완료시간"
+    ]) || "-")
+};
+
 }
 
 function extractAccidentArray(result){
