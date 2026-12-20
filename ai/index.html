@@ -1877,44 +1877,67 @@ const layerControl = L.control.layers(
     );
 
     const popupHTML = `
-  <div class="accident-popup">
+<div class="accident-popup">
 
-    <h3>🚨 ${title}</h3>
+  <h3 style="color:#d90000;">
+    🚨 ${title}
+  </h3>
 
-    <p><b>사고번호:</b> ${number}</p>
+  <hr>
 
-    <p><b>전송번호:</b> ${transmission}</p>
+  <p><b>사고번호:</b> ${number}</p>
 
-    <p><b>사고상태:</b> ${status}</p>
+  <p><b>전송번호:</b> ${transmission}</p>
 
-    <p><b>사고주소:</b> ${address}</p>
+  <p><b>사고유형:</b> ${escapeHTML(accident.type || "-")}</p>
 
-    <hr>
+  <p><b>사고상태:</b> ${status}</p>
+
+  <p><b>사고주소:</b> ${address}</p>
+
+  <hr>
+
+  <div style="
+    background:#eaf5ff;
+    border:1px solid #80bfff;
+    border-radius:8px;
+    padding:12px;
+    margin-top:10px;
+  ">
 
     <div style="
-      padding:12px;
-      background:#eaf5ff;
-      border-left:4px solid #008cff;
-      border-radius:6px;
-      white-space:pre-wrap;
-      overflow-wrap:anywhere;
+      color:#005bbb;
+      font-weight:bold;
+      margin-bottom:10px;
     ">
-      <b>📋 사고 상황 상세내용</b>
-      <p>${situation}</p>
+      📋 서버 사고상황
     </div>
 
-    <p>
-      <b>GPS:</b>
-      ${lat.toFixed(6)}, ${lng.toFixed(6)}
-    </p>
+    <div style="
+      color:#111;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+      line-height:1.8;
+    ">
+      ${situation}
+    </div>
 
   </div>
+
+  <hr>
+
+  <p>
+    <b>GPS 좌표:</b><br>
+    ${lat.toFixed(6)}, ${lng.toFixed(6)}
+  </p>
+
+</div>
 `;
 
-    marker.bindPopup(popupHTML);
-
-    return marker;
-  }
+marker.bindPopup(popupHTML, {
+  maxWidth: 350,
+  minWidth: 250
+});
 
   // 전체 사고 마커 갱신
   function renderAccidents(accidents) {
@@ -2089,84 +2112,88 @@ userLocationMarker = L.circleMarker([lat, lng], {
   // 사고 데이터 표준화
   function normalizeAccident(item, index) {
 
-    item = item || {};
+  item = item || {};
 
-    const lat = Number(
-      item.lat ??
-      item.latitude ??
-      item.location?.lat
-    );
+  const lat = Number(
+    item.lat ??
+    item.latitude ??
+    item.location?.lat
+  );
 
-    const lng = Number(
-      item.lng ??
-      item.lon ??
-      item.longitude ??
-      item.location?.lng ??
-      item.location?.lon
-    );
+  const lng = Number(
+    item.lng ??
+    item.lon ??
+    item.longitude ??
+    item.location?.lng ??
+    item.location?.lon
+  );
 
-    return {
-      ...item,
+  return {
+    ...item,
 
-      id: String(
-        item.id ??
-        item.accidentNumber ??
-        item.accident_number ??
-        index
-      ),
+    id: String(
+      item.id ??
+      item.accidentNumber ??
+      item.accident_number ??
+      index
+    ),
 
-      accidentNumber:
-        item.accidentNumber ??
-        item.accident_number ??
-        item.id ??
-        index,
+    accidentNumber:
+      item.accidentNumber ??
+      item.accident_number ??
+      item["사고번호"] ??
+      item.id ??
+      index,
 
-      transmissionNumber:
-        item.transmissionNumber ??
-        item.transmission_number ??
-        "-",
+    transmissionNumber:
+      item.transmissionNumber ??
+      item.transmission_number ??
+      item["전송번호"] ??
+      "-",
 
-      title:
-        item.title ??
-        item.type ??
-        item.accidentType ??
-        item.accident_type ??
-        "사고 정보",
+    title:
+      item.title ??
+      item.type ??
+      item.accidentType ??
+      item.accident_type ??
+      item["사고유형"] ??
+      "사고 정보",
 
-      type:
-        item.type ??
-        item.accidentType ??
-        item.accident_type ??
-        "기타",
+    type:
+      item.type ??
+      item.accidentType ??
+      item.accident_type ??
+      item["사고유형"] ??
+      "기타",
 
-      status:
-        item.status ??
-        "접수",
+    status:
+      item.status ??
+      item["상태"] ??
+      "접수",
 
-      // 추가: 사고 상황 불러오기
-      situation:
-  item.situation ??
-  item.accidentSituation ??
-  item.accident_situation ??
-  item.incidentDescription ??
-  item.description ??
-  item.details ??
-  item.content ??
-  item["사고상황"] ??
-  item["사고 상황"] ??
-  item["상황"] ??
-  "상황 정보 없음",
-     
-      lat,
-      lng,
+    address:
+      item.address ??
+      item.locationName ??
+      item.location_name ??
+      item["주소"] ??
+      "위치 정보 없음",
 
-      address:
-        item.address ??
-        item.locationName ??
-        item.location_name ??
-        "위치 정보 없음"
-    };
-  }
+    situation:
+      item.situation ??
+      item.accidentSituation ??
+      item.accident_situation ??
+      item.description ??
+      item.details ??
+      item.content ??
+      item["사고상황"] ??
+      item["사고 상황"] ??
+      item["상황"] ??
+      "상황 정보 없음",
+
+    lat,
+    lng
+  };
+}
 
   // API 응답에서 사고 배열 추출
   function extractAccidentArray(result) {
