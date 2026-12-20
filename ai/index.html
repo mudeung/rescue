@@ -1598,8 +1598,6 @@ header {
 
   </div>
 
-</div>
-
 <!-- 알림음 -->
 
 <audio id="alertSound" preload="none">
@@ -1971,6 +1969,9 @@ const layerControl = L.control.layers(
 
   }
 
+  // GPS 마커 저장
+ let userLocationMarker = null;
+ 
   // 현재 GPS 위치 확인
   function locateUser() {
 
@@ -1988,16 +1989,20 @@ const layerControl = L.control.layers(
 
         map.flyTo([lat, lng], 15);
 
-        L.circleMarker([lat, lng], {
-          radius: 9,
-          color: "#ffffff",
-          weight: 3,
-          fillColor: "#008cff",
-          fillOpacity: 1
-        })
-        .addTo(map)
-        .bindPopup("📍 현재 내 위치")
-        .openPopup();
+        if (userLocationMarker) {
+  map.removeLayer(userLocationMarker);
+}
+
+userLocationMarker = L.circleMarker([lat, lng], {
+  radius: 9,
+  color: "#ffffff",
+  weight: 3,
+  fillColor: "#008cff",
+  fillOpacity: 1
+})
+.addTo(map)
+.bindPopup("📍 현재 내 위치")
+.openPopup();
 
       },
 
@@ -2414,11 +2419,14 @@ const layerControl = L.control.layers(
         error
       );
 
-      if (countElement) {
-        countElement.textContent =
-          "🆘 사고 데이터 조회 실패: " +
-          error.message;
-      }
+      const countElement =
+  document.getElementById("accidentCount");
+
+if (countElement) {
+  countElement.textContent =
+    "🆘 사고 데이터 조회 실패: " +
+    error.message;
+}
 
     }
     finally {
