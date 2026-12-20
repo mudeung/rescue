@@ -1829,8 +1829,14 @@ header {
     );
 
     const situation = escapeHTML(
-      accident.situation || "상황 정보 없음"
-    );
+  accident.situation ||
+  accident.accidentSituation ||
+  accident.accident_situation ||
+  accident["사고상황"] ||
+  accident["사고 상황"] ||
+  accident["사고내용"] ||
+  "사고상황 데이터가 없습니다."
+);
 
     const type = escapeHTML(
       accident.type || "-"
@@ -2061,86 +2067,136 @@ header {
     statusElement.style.color = color;
   }
 
-  // 사고 데이터 표준화
-  function normalizeAccident(item, index) {
+  // 사고 데이터 표준화 및 구글시트 필드 추출
+function normalizeAccident(item, index) {
 
   item = item || {};
 
+  // 필드 이름이 달라도 데이터 추출
+  function getField(names, fallback = "") {
+
+    for (const name of names) {
+
+      const value = item[name];
+
+      if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ""
+      ) {
+        return value;
+      }
+    }
+
+    return fallback;
+  }
+
   const lat = Number(
-    item.lat ??
-    item.latitude ??
-    item.location?.lat
+    getField([
+      "lat",
+      "latitude",
+      "위도"
+    ])
   );
 
   const lng = Number(
-    item.lng ??
-    item.lon ??
-    item.longitude ??
-    item.location?.lng ??
-    item.location?.lon
+    getField([
+      "lng",
+      "lon",
+      "longitude",
+      "경도"
+    ])
   );
 
+  // 구글시트 사고상황 필드
+  const situation = getField([
+
+    "situation",
+    "accidentSituation",
+    "accident_situation",
+
+    "사고상황",
+    "사고 상황",
+    "사고상황내용",
+    "사고 상황 내용",
+
+    "사고내용",
+    "사고 내용",
+    "신고내용",
+    "신고 내용",
+
+    "현장상황",
+    "현장 상황",
+    "상황내용",
+    "상황 내용",
+
+    "내용",
+    "상황",
+    "description",
+    "details",
+    "content",
+    "memo",
+    "비고"
+
+  ], "구글시트 사고상황 데이터 없음");
+
   return {
+
     ...item,
 
     id: String(
-      item.id ??
-      item.accidentNumber ??
-      item.accident_number ??
-      index
+      getField([
+        "id",
+        "accidentNumber",
+        "accident_number",
+        "사고번호"
+      ], index)
     ),
 
-    accidentNumber:
-      item.accidentNumber ??
-      item.accident_number ??
-      item["사고번호"] ??
-      item.id ??
-      index,
+    accidentNumber: getField([
+      "accidentNumber",
+      "accident_number",
+      "사고번호",
+      "id"
+    ], index),
 
-    transmissionNumber:
-      item.transmissionNumber ??
-      item.transmission_number ??
-      item["전송번호"] ??
-      "-",
+    transmissionNumber: getField([
+      "transmissionNumber",
+      "transmission_number",
+      "전송번호"
+    ], "-"),
 
-    title:
-      item.title ??
-      item.type ??
-      item.accidentType ??
-      item.accident_type ??
-      item["사고유형"] ??
-      "사고 정보",
+    title: getField([
+      "title",
+      "type",
+      "accidentType",
+      "accident_type",
+      "사고유형"
+    ], "사고 정보"),
 
-    type:
-      item.type ??
-      item.accidentType ??
-      item.accident_type ??
-      item["사고유형"] ??
-      "기타",
+    type: getField([
+      "type",
+      "accidentType",
+      "accident_type",
+      "사고유형"
+    ], "기타"),
 
-    status:
-      item.status ??
-      item["상태"] ??
-      "접수",
+    status: getField([
+      "status",
+      "상태",
+      "사고상태"
+    ], "접수"),
 
-    address:
-      item.address ??
-      item.locationName ??
-      item.location_name ??
-      item["주소"] ??
-      "위치 정보 없음",
+    address: getField([
+      "address",
+      "locationName",
+      "location_name",
+      "주소",
+      "사고주소"
+    ], "위치 정보 없음"),
 
-    situation:
-      item.situation ??
-      item.accidentSituation ??
-      item.accident_situation ??
-      item.description ??
-      item.details ??
-      item.content ??
-      item["사고상황"] ??
-      item["사고 상황"] ??
-      item["상황"] ??
-      "상황 정보 없음",
+    // 핵심: 사고상황 전달
+    situation: String(situation),
 
     lat,
     lng
@@ -2349,19 +2405,14 @@ try {
 }
 
 if (!response.ok) {
-  throw new Error("HTTP 오류: " + response.status);
-}
-
-if (!response.ok) {
-  throw new Error("HTTP 오류: " + response.status);
+  throw new Error(
+    "HTTP 오류: " + response.status
+  );
 }
 
 const result = await response.json();
 
-      console.log(
-        "Google API 원본 응답:",
-        result
-      );
+console.log("Google Sheets 원본 데이터:", result);
 
       const raw = extractAccidentArray(result);
 
@@ -2374,6 +2425,23 @@ const result = await response.json();
         }
       );
 
+     // 사고상황 데이터 확인
+console.log(
+  "구글시트 사고 데이터:",
+  accidents
+);
+
+accidents.forEach((item, index) => {
+
+  console.log(
+    "사고번호:",
+    item.accidentNumber,
+    "사고상황:",
+    item.situation
+  );
+
+});
+     
       // 전역 데이터 저장
       window.RescueAccidents = accidents;
 
