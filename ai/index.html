@@ -2110,11 +2110,11 @@ function normalizeAccident(item, index) {
 
   
 // 사고 데이터 표준화 및 구글시트 필드 추출
+
 function normalizeAccident(item, index) {
 
   item = item || {};
 
-  // 필드 이름 추출
   function getField(names, fallback = "") {
 
     for (const name of names) {
@@ -2133,53 +2133,66 @@ function normalizeAccident(item, index) {
     return fallback;
   }
 
-  const lat = Number(
-    getField([
-      "lat",
-      "latitude",
-      "위도"
-    ])
-  );
+  // GPS 위도
+  const lat = Number(getField([
+    "lat",
+    "latitude",
+    "위도",
+    "GPS위도",
+    "GPS 위도"
+  ], NaN));
 
-  const lng = Number(
-    getField([
-      "lng",
-      "lon",
-      "longitude",
-      "경도"
-    ])
-  );
+  // GPS 경도
+  const lng = Number(getField([
+    "lng",
+    "lon",
+    "longitude",
+    "경도",
+    "GPS경도",
+    "GPS 경도"
+  ], NaN));
 
-  // =================================
-  // 구글시트 상황입력 필드 추출
-  // =================================
+  // 도로명 주소 및 지번 주소
+  const address = getField([
+    "address",
+    "location",
+    "locationName",
+    "location_name",
+    "도로명주소",
+    "도로명 주소",
+    "지번주소",
+    "지번 주소",
+    "사고주소",
+    "사고 주소",
+    "주소",
+    "위치"
+  ], "위치 정보 없음");
 
+  // 사고 상황 입력
   const situation = getField([
-
     "상황입력",
     "상황 입력",
     "상황입력내용",
     "상황 입력 내용",
-
+    "사고상황",
+    "사고 상황",
+    "현장상황",
+    "현장 상황",
+    "situation",
     "situationInput",
-    "situation_input",
-    "situation_input_content",
-
+    "situation_input"
   ], "상황입력 데이터가 없습니다.");
 
   return {
 
     ...item,
 
-    // 사고번호
-    id: String(
-      getField([
-        "id",
-        "accidentNumber",
-        "accident_number",
-        "사고번호"
-      ], index)
-    ),
+    id: String(getField([
+      "id",
+      "accidentNumber",
+      "accident_number",
+      "사고번호"
+    ], index)),
 
     accidentNumber: getField([
       "accidentNumber",
@@ -2188,14 +2201,12 @@ function normalizeAccident(item, index) {
       "id"
     ], index),
 
-    // 전송번호
     transmissionNumber: getField([
       "transmissionNumber",
       "transmission_number",
       "전송번호"
     ], "-"),
 
-    // 사고유형
     title: getField([
       "title",
       "type",
@@ -2211,21 +2222,23 @@ function normalizeAccident(item, index) {
       "사고유형"
     ], "기타"),
 
-    // 사고상태
     status: getField([
       "status",
       "상태",
       "사고상태"
     ], "접수"),
 
-    // 사고주소
-    address: getField([
-      "address",
-      "locationName",
-      "location_name",
-      "주소",
-      "사고주소"
-    ], "위치 정보 없음"),
+    // 주소
+    address: String(address),
+
+    // 사고 상황
+    situation: String(situation),
+
+    // GPS
+    lat: lat,
+    lng: lng
+  };
+}
 
     // =================================
     // 핵심: 구글시트 상황입력 내용 전달
