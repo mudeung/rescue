@@ -550,6 +550,9 @@ async function loadExcelFile(file){
 
 /* ================= 데이터 수정 후 다시 엑셀로 내보내기 ================= */
 
+
+/* ================= 엑셀 저장 ================= */
+
 function saveBackToExcel(){
 
     if(!originalWorkbook || !originalSheet){
@@ -562,7 +565,6 @@ function saveBackToExcel(){
         {header:1}
     );
 
-    // 오늘 날짜 열 검색
     const dateCol = findTodayColumn(rows);
 
     if(dateCol === -1){
@@ -582,20 +584,16 @@ function saveBackToExcel(){
                 if(String(rows[r][2] || "").trim() === emp.name){
 
                     rows[r][dateCol] = excelCode(emp.status);
-
                     break;
                 }
             }
-
         });
-
     });
 
-    // 근무상태를 엑셀 기호로 변환
+    // 상태를 엑셀 기호로 변환
     function excelCode(status){
 
         switch(status){
-
             case "휴일": return "○";
             case "연가": return "연";
             case "병가": return "병";
@@ -605,15 +603,13 @@ function saveBackToExcel(){
             case "육아": return "육";
             case "유연": return "유";
             case "고지대": return "고";
-
             default: return "";
         }
     }
 
-    // 엑셀 시트 생성
+    // 원본 시트 기반으로 수정
     const newSheet = XLSX.utils.aoa_to_sheet(rows);
 
-    // 원본 시트 구조 유지
     newSheet["!merges"] = originalSheet["!merges"];
     newSheet["!cols"] = originalSheet["!cols"];
     newSheet["!rows"] = originalSheet["!rows"];
@@ -623,61 +619,24 @@ function saveBackToExcel(){
         if(addr.startsWith("!")) return;
 
         if(newSheet[addr] && originalSheet[addr].s){
-
             newSheet[addr].s =
                 JSON.parse(JSON.stringify(originalSheet[addr].s));
-
         }
-
     });
 
-    // 수정된 시트 적용
     originalWorkbook.Sheets[
         originalWorkbook.SheetNames[0]
     ] = newSheet;
 
-    // 엑셀 다운로드
     XLSX.writeFile(
         originalWorkbook,
         "수정_" + uploadedFileName
     );
 
+    alert("엑셀 수정본 저장이 완료되었습니다.");
 }
+
     
-    /* ================= [수정] 내보낼 때 반대로 기호 매칭 ================= */
-    function excelCode(status){
-        switch(status){
-            case "휴일": return "○"; // 휴일(휴무) 상태일 때 엑셀에 "○" 기록
-            case "연가": return "연";
-            case "병가": return "병";
-            case "공가": return "공";
-            case "출장": return "출";
-            case "교육": return "교";
-            case "육아": return "육";
-            case "유연": return "유";
-            case "고지대": return "고";
-            default: return "";    // 기본값인 "근무" 상태는 빈칸(공백) 처리
-        }
-    }
-        
-    const newSheet = XLSX.utils.aoa_to_sheet(rows);
-
-    /* 원본 구조 복사 */
-    newSheet["!merges"] = originalSheet["!merges"];
-    newSheet["!cols"] = originalSheet["!cols"];
-    newSheet["!rows"] = originalSheet["!rows"];
-
-    Object.keys(originalSheet).forEach(addr => {
-        if(addr.startsWith("!")) return;
-        if(newSheet[addr] && originalSheet[addr].s){
-            newSheet[addr].s = JSON.parse(JSON.stringify(originalSheet[addr].s));
-        }
-    });
-
-    originalWorkbook.Sheets[originalWorkbook.SheetNames[0]] = newSheet;
-    XLSX.writeFile(originalWorkbook, "수정_" + uploadedFileName);
-}
-
 /* ================= 브라우저 초기 구동 로직 ================= */
 window.onload = async function(){
 
