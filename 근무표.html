@@ -210,9 +210,24 @@ function saveData(){
 }
 
 function loadData(){
+
     const saved = localStorage.getItem("mudeungsan_departments");
+
     if(saved){
+
         departments = JSON.parse(saved);
+
+        departments.forEach(dept => {
+            dept.employees.forEach(emp => {
+
+                if(!emp.office){
+                    emp.office = "원효분소";
+                }
+
+            });
+        });
+
+        saveData();
     }
 }
 
@@ -309,73 +324,83 @@ function findTodayColumn(rows){
     return -1;
 }
 
+
 /* ================= UI 생성 렌더러 ================= */
 function render(){
+
     const wrap = document.getElementById("wrap");
     wrap.innerHTML = "";
 
     departments.forEach((dept, di) => {
+
         let html = `
         <div class="dept">
         <div class="dept-header ${dept.color}">
         ${dept.name} (${dept.employees.filter(e => isWorking(e.status)).length})
         </div>
+
         <table>
         <tr>
-<th>소속</th>
-<th>직급</th>
-<th>이름</th>
-<th>업무</th>
-<th>근무형태</th>
-</tr>
+            <th>소속</th>
+            <th>직급</th>
+            <th>이름</th>
+            <th>업무</th>
+            <th>근무형태</th>
+        </tr>
         `;
 
-        <tr>
-<td>
-<select onchange="updateField(${di},${i},'office',this.value)">
-<option value="사무소" ${e.office==="사무소"?"selected":""}>사무소</option>
-<option value="원효분소" ${e.office==="원효분소"?"selected":""}>원효분소</option>
-</select>
-</td>
+        dept.employees.forEach((e, i) => {
 
-<td>
-<input value="${e.grade}" onchange="updateField(${di},${i},'grade',this.value)">
-</td>
+            html += `
+            <tr>
 
-<td>
-<input value="${e.name}" onchange="updateField(${di},${i},'name',this.value)">
-</td>
+            <td>
+            <select onchange="updateField(${di},${i},'office',this.value)">
+                <option value="사무소" ${e.office==="사무소"?"selected":""}>사무소</option>
+                <option value="원효분소" ${e.office==="원효분소"?"selected":""}>원효분소</option>
+            </select>
+            </td>
 
-<td>
-<input value="${e.work}" onchange="updateField(${di},${i},'work',this.value)">
-</td>
+            <td>
+            <input value="${e.grade}" onchange="updateField(${di},${i},'grade',this.value)">
+            </td>
 
-<td>
-<select class="${getStatusClass(e.status)}" onchange="updateStatus(${di},${i},this.value)">
-<option ${e.status==="근무"?"selected":""}>근무</option>
-<option ${e.status==="휴일"?"selected":""}>휴일</option>
-<option ${e.status==="연가"?"selected":""}>연가</option>
-<option ${e.status==="출장"?"selected":""}>출장</option>
-<option ${e.status==="교육"?"selected":""}>교육</option>
-<option ${e.status==="육아"?"selected":""}>육아</option>
-<option ${e.status==="유연"?"selected":""}>유연</option>
-<option ${e.status==="고지대"?"selected":""}>고지대</option>
-<option ${e.status==="병가"?"selected":""}>병가</option>
-<option ${e.status==="공가"?"selected":""}>공가</option>
-</select>
-</td>
-</tr>
+            <td>
+            <input value="${e.name}" onchange="updateField(${di},${i},'name',this.value)">
+            </td>
+
+            <td>
+            <input value="${e.work}" onchange="updateField(${di},${i},'work',this.value)">
+            </td>
+
+            <td>
+            <select class="${getStatusClass(e.status)}" onchange="updateStatus(${di},${i},this.value)">
+                <option ${e.status==="근무"?"selected":""}>근무</option>
+                <option ${e.status==="휴일"?"selected":""}>휴일</option>
+                <option ${e.status==="연가"?"selected":""}>연가</option>
+                <option ${e.status==="출장"?"selected":""}>출장</option>
+                <option ${e.status==="교육"?"selected":""}>교육</option>
+                <option ${e.status==="육아"?"selected":""}>육아</option>
+                <option ${e.status==="유연"?"selected":""}>유연</option>
+                <option ${e.status==="고지대"?"selected":""}>고지대</option>
+                <option ${e.status==="병가"?"selected":""}>병가</option>
+                <option ${e.status==="공가"?"selected":""}>공가</option>
+            </select>
+            </td>
+
+            </tr>
             `;
         });
 
         html += `</table></div>`;
+
         wrap.innerHTML += html;
+
     });
 
     calc();
 }
 
-/* ================= 엑셀 데이터를 화면에 매칭 ================= */
 /* ================= 엑셀 데이터를 화면에 매칭 ================= */
 function applyTodayStatus(rows){
 
@@ -513,51 +538,33 @@ async function loadExcelFile(file){
 }
   
 /* ================= 데이터 수정 후 다시 엑셀로 내보내기 ================= */
-function saveBackToExcel(){
-    if(!originalWorkbook || !originalSheet){
-        alert("수정본을 받으시려면 먼저 출근부 엑셀 파일을 업로드하셔야 합니다.");
-        return;
-    }
+const rows = XLSX.utils.sheet_to_json(originalSheet, {header:1});
 
-    const rows = XLSX.utils.sheet_to_json(originalSheet, {header:1});
-    const dateCol = findTodayColumn(rows);
+// 오늘 날짜 열 찾기
+const dateCol = findTodayColumn(rows);
 
-    for(let r=0; r<10; r++){
-    if(!rows[r]) continue;
-
-    for(let c=0; c<rows[r].length; c++){
-
-        const cell = String(rows[r][c] || "").trim();
-
-        if(
-            Number(cell) === today ||
-            cell === `${today}일`
-        ){
-            dateCol = c;
-            break;
-        }
-    }
-
-    if(dateCol > -1) break;
+if(dateCol === -1){
+    alert("오늘 날짜의 열 위치를 찾을 수 없어 저장이 불가합니다.");
+    return;
 }
-    
-    if(dateCol === -1){
-        alert("오늘 날짜의 열 위치를 찾을 수 없어 저장이 불가합니다.");
-        return;
-    }
-        
-    departments.forEach(dept => {
-        dept.employees.forEach(emp => {
-            for(let r=0; r<rows.length; r++){
-                if(!rows[r]) continue;
-                if(String(rows[r][2] || "").trim() === emp.name){
-                    rows[r][dateCol] = excelCode(emp.status); // 변경 기준 적용
-                    break;
-                }
+
+// 직원별 근무상태 엑셀 반영
+departments.forEach(dept => {
+    dept.employees.forEach(emp => {
+
+        for(let r=0; r<rows.length; r++){
+
+            if(!rows[r]) continue;
+
+            if(String(rows[r][2] || "").trim() === emp.name){
+
+                rows[r][dateCol] = excelCode(emp.status);
+                break;
             }
-        });
+        }
     });
-        
+});
+    
     /* ================= [수정] 내보낼 때 반대로 기호 매칭 ================= */
     function excelCode(status){
         switch(status){
