@@ -195,7 +195,7 @@ let isLoadingExcel = false;
 let departments = [
     
     {
-        name:"재난안전과",color:"red",employees:[
+        name:"무등산특수산악구조대",color:"red",employees:[
             {grade:"5급",name:"신영환",work:"특수산악구조팀 구조",status:""},
             {grade:"6급",name:"최성현",work:"특수산악구조팀 구급",status:""},
             {grade:"6급",name:"이대환",work:"특수산악구조팀 구조",status:""}
@@ -356,40 +356,31 @@ function render(){
 }
 
 /* ================= 엑셀 데이터를 화면에 매칭 ================= */
+/* ================= 엑셀 데이터를 화면에 매칭 ================= */
 function applyTodayStatus(rows){
 
     const dateCol = findTodayColumn(rows);
 
-    for(let r=0; r<10; r++){
-        if(!rows[r]) continue;
-        for(let c=0; c<rows[r].length; c++){
-            const cell = String(rows[r][c] || "").trim();
-
-if(
-    Number(cell) === today ||
-    cell === `${today}일`
-){
-                dateCol = c;
-                break;
-            }
-        }
-        if(dateCol > -1) break;
-    }
-
     if(dateCol === -1){
-        alert("엑셀 시트에서 오늘 날짜("+today+"일)에 해당하는 열을 찾지 못했습니다.");
+        alert("엑셀 시트에서 오늘 날짜에 해당하는 열을 찾지 못했습니다.");
         return;
     }
-        
+
     departments.forEach(dept => {
         dept.employees.forEach(emp => {
+
             for(let r=0; r<rows.length; r++){
+
                 if(!rows[r]) continue;
-                const name = String(rows[r][2] || "").trim(); 
+
+                const name = String(rows[r][2] || "").trim();
 
                 if(name === emp.name){
+
                     const val = String(rows[r][dateCol] || "").trim();
-                    emp.status = convertStatus(val); // 새로 정의된 기준 적용
+
+                    emp.status = convertStatus(val);
+
                     break;
                 }
             }
@@ -398,7 +389,7 @@ if(
 
     saveData();
     render();
-}  
+}
   
 /* ================= 데이터 수동 수정 관리 ================= */
 function updateField(di,i,key,val){
@@ -440,7 +431,7 @@ function convertStatus(v){
         case "출": return "출장";
         case "육": return "육아";
         case "유": return "유연";
-        case "재": return "고지대";
+        case "고": return "고지대";
         default: return "근무"; // 그 외 빈칸이나 알 수 없는 기호는 모두 "근무"로 지정
     }
 }  
