@@ -447,6 +447,16 @@ function updateField(di,i,key,val){
 
 }
 
+/* ================= 근무형태 변경 관리 ================= */
+function updateStatus(di,i,val){
+
+    departments[di].employees[i].status = val;
+
+    saveData();
+
+    render();
+}
+    
 /* ================= 통계 계산기 ================= */
 function calc(){
 
@@ -537,33 +547,102 @@ async function loadExcelFile(file){
     }
 }
   
+
 /* ================= 데이터 수정 후 다시 엑셀로 내보내기 ================= */
-const rows = XLSX.utils.sheet_to_json(originalSheet, {header:1});
 
-// 오늘 날짜 열 찾기
-const dateCol = findTodayColumn(rows);
+function saveBackToExcel(){
 
-if(dateCol === -1){
-    alert("오늘 날짜의 열 위치를 찾을 수 없어 저장이 불가합니다.");
-    return;
-}
+    if(!originalWorkbook || !originalSheet){
+        alert("먼저 출근부 엑셀 파일을 업로드하세요.");
+        return;
+    }
 
-// 직원별 근무상태 엑셀 반영
-departments.forEach(dept => {
-    dept.employees.forEach(emp => {
+    const rows = XLSX.utils.sheet_to_json(
+        originalSheet,
+        {header:1}
+    );
 
-        for(let r=0; r<rows.length; r++){
+    // 오늘 날짜 열 검색
+    const dateCol = findTodayColumn(rows);
 
-            if(!rows[r]) continue;
+    if(dateCol === -1){
+        alert("오늘 날짜의 열을 찾을 수 없습니다.");
+        return;
+    }
 
-            if(String(rows[r][2] || "").trim() === emp.name){
+    // 직원별 근무상태 반영
+    departments.forEach(dept => {
 
-                rows[r][dateCol] = excelCode(emp.status);
-                break;
+        dept.employees.forEach(emp => {
+
+            for(let r=0; r<rows.length; r++){
+
+                if(!rows[r]) continue;
+
+                if(String(rows[r][2] || "").trim() === emp.name){
+
+                    rows[r][dateCol] = excelCode(emp.status);
+
+                    break;
+                }
             }
-        }
+
+        });
+
     });
-});
+
+    // 근무상태를 엑셀 기호로 변환
+    function excelCode(status){
+
+        switch(status){
+
+            case "휴일": return "○";
+            case "연가": return "연";
+            case "병가": return "병";
+            case "공가": return "공";
+            case "출장": return "출";
+            case "교육": return "교";
+            case "육아": return "육";
+            case "유연": return "유";
+            case "고지대": return "고";
+
+            default: return "";
+        }
+    }
+
+    // 엑셀 시트 생성
+    const newSheet = XLSX.utils.aoa_to_sheet(rows);
+
+    // 원본 시트 구조 유지
+    newSheet["!merges"] = originalSheet["!merges"];
+    newSheet["!cols"] = originalSheet["!cols"];
+    newSheet["!rows"] = originalSheet["!rows"];
+
+    Object.keys(originalSheet).forEach(addr => {
+
+        if(addr.startsWith("!")) return;
+
+        if(newSheet[addr] && originalSheet[addr].s){
+
+            newSheet[addr].s =
+                JSON.parse(JSON.stringify(originalSheet[addr].s));
+
+        }
+
+    });
+
+    // 수정된 시트 적용
+    originalWorkbook.Sheets[
+        originalWorkbook.SheetNames[0]
+    ] = newSheet;
+
+    // 엑셀 다운로드
+    XLSX.writeFile(
+        originalWorkbook,
+        "수정_" + uploadedFileName
+    );
+
+}
     
     /* ================= [수정] 내보낼 때 반대로 기호 매칭 ================= */
     function excelCode(status){
