@@ -193,15 +193,15 @@ let isLoadingExcel = false;
 
 /* ================= 기본 직원 데이터 구조 ================= */
 let departments = [
-    
     {
-        name:"무등산특수산악구조대",color:"red",employees:[
-            {grade:"5급",name:"신영환",work:"특수산악구조팀 구조",status:""},
-            {grade:"6급",name:"최성현",work:"특수산악구조팀 구급",status:""},
-            {grade:"6급",name:"이대환",work:"특수산악구조팀 구조",status:""}
+        name:"무등산특수산악구조대",
+        color:"red",
+        employees:[
+            {office:"원효분소",grade:"5급",name:"신영환",work:"특수산악구조팀 구조",status:""},
+            {office:"원효분소",grade:"6급",name:"최성현",work:"특수산악구조팀 구급",status:""},
+            {office:"원효분소",grade:"6급",name:"이대환",work:"특수산악구조팀 구조",status:""}
         ]
     }
- 
 ];
 
 /* ================= LocalStorage 제어 ================= */
@@ -321,30 +321,50 @@ function render(){
         ${dept.name} (${dept.employees.filter(e => isWorking(e.status)).length})
         </div>
         <table>
-        <tr><th>직급</th><th>이름</th><th>업무</th><th>근무형태</th></tr>
+        <tr>
+<th>소속</th>
+<th>직급</th>
+<th>이름</th>
+<th>업무</th>
+<th>근무형태</th>
+</tr>
         `;
 
-        dept.employees.forEach((e, i) => {
-            html += `
-            <tr>
-            <td><input value="${e.grade}" onchange="updateField(${di},${i},'grade',this.value)"></td>
-            <td><input value="${e.name}" onchange="updateField(${di},${i},'name',this.value)"></td>
-            <td><input value="${e.work}" onchange="updateField(${di},${i},'work',this.value)"></td>
-            <td>
-            <select class="${getStatusClass(e.status)}" onchange="updateStatus(${di},${i},this.value)">
-            <option ${e.status==="근무"?"selected":""}>근무</option>
-            <option ${e.status==="휴일"?"selected":""}>휴일</option>
-            <option ${e.status==="연가"?"selected":""}>연가</option>
-            <option ${e.status==="출장"?"selected":""}>출장</option>
-            <option ${e.status==="교육"?"selected":""}>교육</option>
-            <option ${e.status==="육아"?"selected":""}>육아</option>
-            <option ${e.status==="유연"?"selected":""}>유연</option>
-            <option ${e.status==="고지대"?"selected":""}>고지대</option>
-            <option ${e.status==="병가"?"selected":""}>병가</option>
-            <option ${e.status==="공가"?"selected":""}>공가</option>
-            </select>
-            </td>
-            </tr>
+        <tr>
+<td>
+<select onchange="updateField(${di},${i},'office',this.value)">
+<option value="사무소" ${e.office==="사무소"?"selected":""}>사무소</option>
+<option value="원효분소" ${e.office==="원효분소"?"selected":""}>원효분소</option>
+</select>
+</td>
+
+<td>
+<input value="${e.grade}" onchange="updateField(${di},${i},'grade',this.value)">
+</td>
+
+<td>
+<input value="${e.name}" onchange="updateField(${di},${i},'name',this.value)">
+</td>
+
+<td>
+<input value="${e.work}" onchange="updateField(${di},${i},'work',this.value)">
+</td>
+
+<td>
+<select class="${getStatusClass(e.status)}" onchange="updateStatus(${di},${i},this.value)">
+<option ${e.status==="근무"?"selected":""}>근무</option>
+<option ${e.status==="휴일"?"selected":""}>휴일</option>
+<option ${e.status==="연가"?"selected":""}>연가</option>
+<option ${e.status==="출장"?"selected":""}>출장</option>
+<option ${e.status==="교육"?"selected":""}>교육</option>
+<option ${e.status==="육아"?"selected":""}>육아</option>
+<option ${e.status==="유연"?"selected":""}>유연</option>
+<option ${e.status==="고지대"?"selected":""}>고지대</option>
+<option ${e.status==="병가"?"selected":""}>병가</option>
+<option ${e.status==="공가"?"selected":""}>공가</option>
+</select>
+</td>
+</tr>
             `;
         });
 
@@ -404,14 +424,25 @@ function updateField(di,i,key,val){
 
 /* ================= 통계 계산기 ================= */
 function calc(){
+
     let total=0, work=0, hq=0, wr=0;
 
     departments.forEach(d => {
+
         d.employees.forEach(e => {
+
             total++;
+
             if(isWorking(e.status)) work++;
-            if(d.name === "원효분소") wr++; else hq++;
+
+            if(e.office === "원효분소"){
+                wr++;
+            }else{
+                hq++;
+            }
+
         });
+
     });
 
     document.getElementById("total").innerText = total + "명";
