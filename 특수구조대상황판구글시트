@@ -1,0 +1,44 @@
+
+function createAttendanceSheet() {
+
+  const ss = SpreadsheetApp.create(
+    "무등산 특수산악구조팀 직원 근무현황"
+  );
+
+  const sheet = ss.getActiveSheet();
+  sheet.setName("직원근무현황");
+
+  const headers = [
+    "소속",
+    "직급",
+    "이름",
+    "업무",
+    "근무형태"
+  ];
+
+  const employees = [
+    ["원효분소","5급","신영환","특수산악구조팀 구조","근무"],
+    ["원효분소","6급","최성현","특수산악구조팀 구급","근무"],
+    ["원효분소","6급","이대환","특수산악구조팀 구조","근무"]
+  ];
+
+  sheet.getRange(1,1,1,headers.length)
+    .setValues([headers]);
+
+  sheet.getRange(2,1,employees.length,5)
+    .setValues(employees);
+
+  // 제목 행 서식
+  sheet.getRange("A1:E1")
+    .setBackground("#263b58")
+    .setFontColor("#ffffff")
+    .setFontWeight("bold")
+    .setHorizontalAlignment("center");
+
+  sheet.setFrozenRows(1);
+  sheet.autoResizeColumns(1,5);
+
+  Logger.log("구글시트 생성 완료");
+  Logger.log("구글시트 주소: " + ss.getUrl());
+
+}
