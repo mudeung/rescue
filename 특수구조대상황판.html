@@ -483,7 +483,7 @@ input,select,textarea{
 
             <div class="attendance-stat">
                 상황실
-                <span id="wrTotal">0명</span>
+            <span id="wrTotal">0명</span>
             </div>
 
             <div class="attendance-stat">
@@ -1934,13 +1934,20 @@ function renderAttendance(){
             html+=`
                 <tr>
 
-                    <td>
-                        <select
-                            onchange="updateField(${di},${i},'office',this.value)">
-                            <option value="고지대" ${e.office==="고지대"?"selected":""}>고지대</option>
-                            <option value="상황실" ${e.office==="상황실"?"selected":""}>상황실</option>
-                        </select>
-                    </td>
+                    
+<td>
+    <select
+        onchange="updateField(${di},${i},'office',this.value)">
+
+        <option value="고지대"
+            ${e.office==="고지대"?"selected":""}>고지대</option>
+
+        <option value="상황실"
+            ${e.office==="상황실"?"selected":""}>상황실</option>
+
+    </select>
+</td>
+
 
                     <td>
                         <input value="${escapeHtml(e.grade)}"
@@ -2014,7 +2021,7 @@ function calc(){
     let total = 0;
     let work = 0;
     let hq = 0;
-    let wr = 0;
+    let control = 0;
 
     departments.forEach(dept => {
 
@@ -2022,18 +2029,18 @@ function calc(){
 
             total++;
 
-            // 근무 상태인 직원만 카운터
+            // 소속별 전체 인원 카운터
+            if(emp.office === "고지대"){
+                hq++;
+            }
+
+            if(emp.office === "상황실"){
+                control++;
+            }
+
+            // 근무 상태 인원 카운터
             if(isWorking(emp.status)){
-
                 work++;
-
-                if(emp.office === "고지대"){
-                    hq++;
-                }
-                else if(emp.office === "상황실"){
-                    wr++;
-                }
-
             }
 
         });
@@ -2047,7 +2054,7 @@ function calc(){
         hq + "명";
 
     document.getElementById("wrTotal").innerText =
-        wr + "명";
+        control + "명";
 
     document.getElementById("workTotal").innerText =
         work + "명";
