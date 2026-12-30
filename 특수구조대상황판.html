@@ -1970,7 +1970,7 @@ function renderAttendance(){
 
                             ${[
                                 "근무","휴일","연가","출장","교육",
-                                "육아","유연","고지대","병가","공가"
+                                "육아","유연","거점","병가","공가"
                             ].map(s=>`
                                 <option value="${s}" ${e.status===s?"selected":""}>
                                     ${s}
@@ -2016,6 +2016,7 @@ function updateField(di, i, key, val) {
 // 근무 통계
 // ==========================================
 
+
 function calc(){
 
     let total = 0;
@@ -2029,18 +2030,18 @@ function calc(){
 
             total++;
 
-            // 소속별 전체 인원 카운터
-            if(emp.office === "고지대"){
-                hq++;
-            }
+            // 근무와 유연만 집계
+            if(["근무","유연"].includes(emp.status)){
 
-            if(emp.office === "상황실"){
-                control++;
-            }
-
-            // 근무 상태 인원 카운터
-            if(isWorking(emp.status)){
                 work++;
+
+                if(emp.office === "고지대"){
+                    hq++;
+                }
+                else if(emp.office === "상황실"){
+                    control++;
+                }
+
             }
 
         });
