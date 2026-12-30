@@ -1515,36 +1515,50 @@ function updateStatus(di,i,val){
 
 function calc(){
 
-    let total=0;
-    let work=0;
-    let hq=0;
-    let wr=0;
+    let total = 0;
+    let work = 0;
+    let hq = 0;
+    let wr = 0;
 
-    departments.forEach(dept=>{
+    departments.forEach(dept => {
 
-        dept.employees.forEach(emp=>{
+        dept.employees.forEach(emp => {
 
+            // 전체 직원 수
             total++;
 
-            if(isWorking(emp.status)) work++;
+            // 근무 상태인 경우에만 근무 인원 산출
+            if(isWorking(emp.status)){
 
-            if(emp.office==="원효분소"){
-                wr++;
-            }else{
-                hq++;
+                work++;
+
+                // 근무 상태인 직원만 소속별 인원 산출
+                if(emp.office === "고지대"){
+                    hq++;
+                }
+                else if(emp.office === "원효분소"){
+                    wr++;
+                }
+
             }
 
         });
 
     });
 
-    document.getElementById("total").innerText=total+"명";
-    document.getElementById("hqTotal").innerText=hq+"명";
-    document.getElementById("wrTotal").innerText=wr+"명";
-    document.getElementById("workTotal").innerText=work+"명";
+    document.getElementById("total").innerText =
+        total + "명";
+
+    document.getElementById("hqTotal").innerText =
+        hq + "명";
+
+    document.getElementById("wrTotal").innerText =
+        wr + "명";
+
+    document.getElementById("workTotal").innerText =
+        work + "명";
 
 }
-
 
 // ==========================================
 // 날짜
