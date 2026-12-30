@@ -523,19 +523,28 @@ input,select,textarea{
 
     </div>
 
-    <div class="panel">
+    
+<div class="panel">
 
-        <div class="section-title">👮 직원 근무 데이터 관리</div>
+    <div class="section-title">👮 직원 근무 데이터 관리</div>
 
-        <button class="action-btn btn-blue"
-    onclick="loadGoogleAttendance()">
-    📊 구글시트 직원현황 불러오기
-</button>
-        
-        <div id="managementAttendance"
-             class="dept-container"></div>
+    <!-- 구글시트 불러오기 -->
+    <button class="action-btn btn-blue"
+        onclick="loadGoogleAttendance()">
+        📊 구글시트 직원현황 불러오기
+    </button>
 
-    </div>
+    <!-- 구글시트 수동 저장 -->
+    <button class="action-btn btn-green"
+        onclick="manualSaveGoogleAttendance()">
+        💾 구글시트 저장
+    </button>
+
+    <div id="managementAttendance"
+         class="dept-container"></div>
+
+</div>
+
 
     <div class="panel">
 
@@ -1305,20 +1314,6 @@ let isLoadingExcel=false;
 let autoReloadTimer=null;
 
 
-/* =========================================
-   구글시트 자동 동기화 시스템
-========================================= */
-
-const ATTENDANCE_API_URL =
-"https://script.google.com/macros/s/AKfycbzfgVjJIMETRxdS_SwycqL591hFdx3NYOrQRK5wrghgkSfMXZgqmYbz7krPAd5hVas/exec";
-
-let googleSyncTimer = null;
-let googleSaveTimer = null;
-let googleLoading = false;
-let googleSaving = false;
-let googleLastEditTime = 0;
-let googleSyncEnabled = false;
-
 
 /* =========================================
    구글시트 데이터 불러오기
@@ -1539,69 +1534,263 @@ async function initializeGoogleAttendance(){
 
 }
     
-/* =====================================
-   구글시트 직원 근무현황 연동
-===================================== */
+
+/*************************************************
+ * Google Sheets 직원 근무현황 통합 연동
+ *************************************************/
 
 const ATTENDANCE_API_URL =
 "https://script.google.com/macros/s/AKfycbzfgVjJIMETRxdS_SwycqL591hFdx3NYOrQRK5wrghgkSfMXZgqmYbz7krPAd5hVas/exec";
 
+let googleSyncTimer = null;
+let googleSaveTimer = null;
 
-/* 구글시트 데이터 불러오기 */
+let googleLoading = false;
+let googleSaving = false;
+let googleDirty = false;
 
-async function loadGoogleAttendance(){
+let googleRevision = 0;
+let googleLastEditTime = 0;
 
-    try{
+
+/* 서버 조회 */
+
+async function loadGoogleAttendance() {
+
+    if (googleLoading || googleSaving || googleDirty) {
+        return false;
+    }
+
+    googleLoading = true;
+
+    try {
 
         const response = await fetch(
             ATTENDANCE_API_URL + "?_=" + Date.now(),
-            {cache:"no-store"}
+            { cache: "no-store" }
         );
 
-        if(!response.ok){
-            throw new Error("서버 응답 오류");
+        if (!response.ok) {
+            throw new Error("구글시트 서버 응답 오류");
         }
 
         const result = await response.json();
 
-        if(result.result !== "success"){
-            throw new Error(
-                result.message || "데이터 조회 실패"
-            );
+        if (result.result !== "success") {
+            throw new Error(result.message || "직원 조회 실패");
+        }
+
+        if (!Array.isArray(result.data)) {
+            throw new Error("직원 데이터 형식 오류");
         }
 
         departments = [{
-            name:"무등산특수산악구조대",
-            color:"red",
-            employees:result.data.map(emp => ({
-                office:emp.office || "원효분소",
-                grade:emp.grade || "",
-                name:emp.name || "",
-                work:emp.work || "",
-                status:emp.status || ""
+            name: "무등산특수산악구조대",
+            color: "red",
+            employees: result.data.map(emp => ({
+                office: emp.office || "원효분소",
+                grade: emp.grade || "",
+                name: emp.name || "",
+                work: emp.work || "",
+                status: emp.status || ""
             }))
         }];
 
         saveData();
-
         renderAttendance();
 
-        showToast("구글시트 근무현황을 불러왔습니다.");
+        return true;
 
-    }
-    catch(error){
+    } catch (error) {
 
-        console.error(error);
+        console.error("직원 조회 오류:", error);
 
-        alert(
-            "구글시트 연결 오류\n" +
-            error.message
-        );
+        showToast("구글시트 조회 실패: " + error.message);
+
+        return false;
+
+    } finally {
+
+        googleLoading = false;
 
     }
 
 }
-    
+
+
+/* 서버 저장 */
+
+async function saveGoogleAttendance() {
+
+    if (googleSaving || !googleDirty) {
+        return false;
+    }
+
+    googleSaving = true;
+
+    const saveRevision = googleRevision;
+
+    try {
+
+        const employees = departments.flatMap(dept =>
+            dept.employees.map(emp => ({
+                office: emp.office,
+                grade: emp.grade,
+                name: emp.name,
+                work: emp.work,
+                status: emp.status
+            }))
+        );
+
+        const response = await fetch(
+            ATTENDANCE_API_URL,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "text/plain;charset=utf-8"
+                },
+                body: JSON.stringify({
+                    action: "save",
+                    data: employees
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("저장 서버 응답 오류");
+        }
+
+        const result = await response.json();
+
+        if (result.result !== "success") {
+            throw new Error(result.message || "저장 실패");
+        }
+
+        // 저장 중 추가 수정이 없을 때만 dirty 해제
+        if (googleRevision === saveRevision) {
+            googleDirty = false;
+            showToast("구글시트 저장 완료");
+        }
+
+        return true;
+
+    } catch (error) {
+
+        console.error("직원 저장 오류:", error);
+
+        showToast("구글시트 저장 실패: " + error.message);
+
+        return false;
+
+    } finally {
+
+        googleSaving = false;
+
+        // 저장 도중 추가 수정된 데이터가 있으면 재저장
+        if (googleDirty && googleRevision !== saveRevision) {
+            scheduleGoogleSave();
+        }
+
+    }
+
+}
+
+
+/* 직원 수정 시 자동 저장 */
+
+function scheduleGoogleSave() {
+
+    googleRevision++;
+    googleDirty = true;
+    googleLastEditTime = Date.now();
+
+    if (googleSaveTimer) {
+        clearTimeout(googleSaveTimer);
+    }
+
+    googleSaveTimer = setTimeout(() => {
+        saveGoogleAttendance();
+    }, 700);
+
+}
+
+
+/* 10초마다 서버 동기화 */
+
+function startGoogleAutoSync() {
+
+    stopGoogleAutoSync();
+
+    googleSyncTimer = setInterval(async () => {
+
+        if (googleLoading || googleSaving || googleDirty) {
+            return;
+        }
+
+        if (Date.now() - googleLastEditTime < 3000) {
+            return;
+        }
+
+        await loadGoogleAttendance();
+
+    }, 10000);
+
+}
+
+
+/* 자동 동기화 중지 */
+
+function stopGoogleAutoSync() {
+
+    if (googleSyncTimer) {
+        clearInterval(googleSyncTimer);
+        googleSyncTimer = null;
+    }
+
+}
+
+
+/* 최초 연결 */
+
+async function initializeGoogleAttendance() {
+
+    const success = await loadGoogleAttendance();
+
+    if (success) {
+        startGoogleAutoSync();
+        showToast("구글시트 직원현황 연결 완료");
+    }
+
+}
+
+
+/* 수동 저장 */
+
+async function manualSaveGoogleAttendance() {
+
+    if (googleSaveTimer) {
+        clearTimeout(googleSaveTimer);
+        googleSaveTimer = null;
+    }
+
+    if (!googleDirty) {
+        showToast("저장할 변경사항이 없습니다.");
+        return;
+    }
+
+    await saveGoogleAttendance();
+
+}
+
+
+/* 직원 근무상태 변경 */
+
+function updateStatus(di, i, value) {
+
+    updateField(di, i, "status", value);
+
+}
+
 
 // ==========================================
 // 근무 데이터 저장
@@ -1790,8 +1979,7 @@ function renderAttendance(){
 // 직원 정보 수정
 // ==========================================
 
-
-function updateField(di,i,key,val){
+function updateField(di, i, key, val) {
 
     departments[di].employees[i][key] = val;
 
@@ -1799,12 +1987,9 @@ function updateField(di,i,key,val){
 
     calc();
 
-    // 구글시트 자동 저장
     scheduleGoogleSave();
 
 }
-
-
 
 // ==========================================
 // 근무 통계
@@ -2292,7 +2477,10 @@ window.onload=function(){
 
     loadAttendanceData();
 
-    renderAttendance();
+renderAttendance();
+
+// 구글시트 최초 연결 및 자동 동기화
+initializeGoogleAttendance();
 
     renderTopFiles();
 
