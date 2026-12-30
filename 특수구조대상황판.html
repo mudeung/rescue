@@ -527,6 +527,11 @@ input,select,textarea{
 
         <div class="section-title">👮 직원 근무 데이터 관리</div>
 
+        <button class="action-btn btn-blue"
+    onclick="loadGoogleAttendance()">
+    📊 구글시트 직원현황 불러오기
+</button>
+        
         <div id="managementAttendance"
              class="dept-container"></div>
 
@@ -1299,6 +1304,70 @@ let originalSheet=null;
 let isLoadingExcel=false;
 let autoReloadTimer=null;
 
+
+/* =====================================
+   구글시트 직원 근무현황 연동
+===================================== */
+
+const ATTENDANCE_API_URL =
+"https://script.google.com/macros/s/AKfycbzfgVjJIMETRxdS_SwycqL591hFdx3NYOrQRK5wrghgkSfMXZgqmYbz7krPAd5hVas/exec";
+
+
+/* 구글시트 데이터 불러오기 */
+
+async function loadGoogleAttendance(){
+
+    try{
+
+        const response = await fetch(
+            ATTENDANCE_API_URL + "?_=" + Date.now(),
+            {cache:"no-store"}
+        );
+
+        if(!response.ok){
+            throw new Error("서버 응답 오류");
+        }
+
+        const result = await response.json();
+
+        if(result.result !== "success"){
+            throw new Error(
+                result.message || "데이터 조회 실패"
+            );
+        }
+
+        departments = [{
+            name:"무등산특수산악구조대",
+            color:"red",
+            employees:result.data.map(emp => ({
+                office:emp.office || "원효분소",
+                grade:emp.grade || "",
+                name:emp.name || "",
+                work:emp.work || "",
+                status:emp.status || ""
+            }))
+        }];
+
+        saveData();
+
+        renderAttendance();
+
+        showToast("구글시트 근무현황을 불러왔습니다.");
+
+    }
+    catch(error){
+
+        console.error(error);
+
+        alert(
+            "구글시트 연결 오류\n" +
+            error.message
+        );
+
+    }
+
+}
+    
 
 // ==========================================
 // 근무 데이터 저장
