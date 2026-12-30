@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>무등산 특수산악구조대 통합 상황판</title>
+<title>📊 무등산 특수산악구조대 통합 상황판</title>
 
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=ff9e145029506d6e4c72d1f2b01ea424&libraries=services"></script>
 
@@ -384,7 +384,7 @@ input,select,textarea{
 <body>
 
 <header>
-    <h1>🆘 무등산 특수산악구조대 통합 상황판</h1>
+    <h1>📊 무등산 특수산악구조대 통합 상황판</h1>
     <div id="headerDate"></div>
 </header>
 
@@ -393,7 +393,7 @@ input,select,textarea{
     <button id="btnDashboard"
         class="active"
         onclick="showPage('dashboard',this)">
-        📊 통합 상황판
+        🆘 통합 상황판
     </button>
 
     <button id="btnManagement"
@@ -468,7 +468,7 @@ input,select,textarea{
     </div>
 
     <div class="panel">
-        <div class="section-title">👮 특수구조팀 일일 근무현황</div>
+        <div class="section-title">👮 특수산악구조팀 일일 근무현황</div>
 
         <div class="attendance-stats">
             <div class="attendance-stat">
@@ -482,8 +482,8 @@ input,select,textarea{
             </div>
 
             <div class="attendance-stat">
-                원효분소
-                <span id="wrTotal">0명</span>
+                상황실
+            <span id="wrTotal">0명</span>
             </div>
 
             <div class="attendance-stat">
@@ -508,7 +508,7 @@ input,select,textarea{
 
     <div class="panel">
 
-        <div class="section-title">📁 출근부 엑셀 관리</div>
+        <div class="section-title">📁 근무 엑셀 관리</div>
 
         <input type="file"
             id="topFileInput"
@@ -526,18 +526,18 @@ input,select,textarea{
     
 <div class="panel">
 
-    <div class="section-title">👮 직원 근무 데이터 관리</div>
+    <div class="section-title">👮 특수산악구조팀 근무 데이터 관리</div>
 
     <!-- 구글시트 불러오기 -->
     <button class="action-btn btn-blue"
         onclick="loadGoogleAttendance()">
-        📊 구글시트 직원현황 불러오기
+        📊 서버 직원현황 불러오기
     </button>
 
     <!-- 구글시트 수동 저장 -->
     <button class="action-btn btn-green"
         onclick="manualSaveGoogleAttendance()">
-        💾 구글시트 저장
+        💾 서버 저장
     </button>
 
     <div id="managementAttendance"
@@ -1277,21 +1277,21 @@ let departments=[
         color:"red",
         employees:[
             {
-                office:"원효분소",
+                office:"",
                 grade:"5급",
                 name:"신영환",
                 work:"특수산악구조팀 구조",
                 status:""
             },
             {
-                office:"원효분소",
+                office:"",
                 grade:"6급",
                 name:"최성현",
                 work:"특수산악구조팀 구급",
                 status:""
             },
             {
-                office:"원효분소",
+                office:"",
                 grade:"6급",
                 name:"이대환",
                 work:"특수산악구조팀 구조",
@@ -1351,7 +1351,7 @@ async function loadGoogleAttendance(){
             name:"무등산특수산악구조대",
             color:"red",
             employees:result.data.map(emp => ({
-                office:emp.office || "원효분소",
+                office:emp.office || "상황실",
                 grade:emp.grade || "",
                 name:emp.name || "",
                 work:emp.work || "",
@@ -1362,16 +1362,16 @@ async function loadGoogleAttendance(){
         saveData();
         renderAttendance();
 
-        showToast("구글시트 데이터 동기화 완료");
+        showToast("서버 데이터 동기화 완료");
 
         return true;
 
     }
     catch(error){
 
-        console.error("구글시트 조회 오류:",error);
+        console.error("서버 조회 오류:",error);
 
-        showToast("구글시트 연결 실패: " + error.message);
+        showToast("서버 연결 실패: " + error.message);
 
         return false;
 
@@ -1431,16 +1431,16 @@ async function saveGoogleAttendance(){
             throw new Error(result.message || "저장 실패");
         }
 
-        showToast("구글시트 자동 저장 완료");
+        showToast("서버 자동 저장 완료");
 
         return true;
 
     }
     catch(error){
 
-        console.error("구글시트 저장 오류:",error);
+        console.error("서버 저장 오류:",error);
 
-        showToast("구글시트 저장 실패: " + error.message);
+        showToast("서버 저장 실패: " + error.message);
 
         return false;
 
@@ -1464,7 +1464,7 @@ async function manualSaveGoogleAttendance(){
     const success = await saveGoogleAttendance();
 
     if(success){
-        showToast("구글시트 저장이 완료되었습니다.");
+        showToast("서버 저장이 완료되었습니다.");
     }
 
 }
@@ -1603,7 +1603,7 @@ async function loadGoogleAttendance() {
             name: "무등산특수산악구조대",
             color: "red",
             employees: result.data.map(emp => ({
-                office: emp.office || "원효분소",
+                office: emp.office || "상황실",
                 grade: emp.grade || "",
                 name: emp.name || "",
                 work: emp.work || "",
@@ -1620,7 +1620,7 @@ async function loadGoogleAttendance() {
 
         console.error("직원 조회 오류:", error);
 
-        showToast("구글시트 조회 실패: " + error.message);
+        showToast("서버 조회 실패: " + error.message);
 
         return false;
 
@@ -1684,7 +1684,7 @@ async function saveGoogleAttendance() {
         // 저장 중 추가 수정이 없을 때만 dirty 해제
         if (googleRevision === saveRevision) {
             googleDirty = false;
-            showToast("구글시트 저장 완료");
+            showToast("서버 저장 완료");
         }
 
         return true;
@@ -1693,7 +1693,7 @@ async function saveGoogleAttendance() {
 
         console.error("직원 저장 오류:", error);
 
-        showToast("구글시트 저장 실패: " + error.message);
+        showToast("서버 저장 실패: " + error.message);
 
         return false;
 
@@ -1773,7 +1773,7 @@ async function initializeGoogleAttendance() {
 
     if (success) {
         startGoogleAutoSync();
-        showToast("구글시트 직원현황 연결 완료");
+        showToast("서버 직원현황 연결 완료");
     }
 
 }
@@ -1838,7 +1838,7 @@ function loadAttendanceData(){
                 dept.employees.forEach(emp=>{
 
                     if(!emp.office){
-                        emp.office="원효분소";
+                        emp.office="상황실";
                     }
 
                 });
@@ -1921,7 +1921,7 @@ function renderAttendance(){
 
             <table>
                 <tr>
-                    <th>소속</th>
+                    <th>근무</th>
                     <th>직급</th>
                     <th>이름</th>
                     <th>업무</th>
@@ -1934,13 +1934,20 @@ function renderAttendance(){
             html+=`
                 <tr>
 
-                    <td>
-                        <select
-                            onchange="updateField(${di},${i},'office',this.value)">
-                            <option value="고지대" ${e.office==="고지대"?"selected":""}>고지대</option>
-                            <option value="원효분소" ${e.office==="원효분소"?"selected":""}>원효분소</option>
-                        </select>
-                    </td>
+                    
+<td>
+    <select
+        onchange="updateField(${di},${i},'office',this.value)">
+
+        <option value="고지대"
+            ${e.office==="고지대"?"selected":""}>고지대</option>
+
+        <option value="상황실"
+            ${e.office==="상황실"?"selected":""}>상황실</option>
+
+    </select>
+</td>
+
 
                     <td>
                         <input value="${escapeHtml(e.grade)}"
@@ -1963,7 +1970,7 @@ function renderAttendance(){
 
                             ${[
                                 "근무","휴일","연가","출장","교육",
-                                "육아","유연","고지대","병가","공가"
+                                "육아","유연","거점","병가","공가"
                             ].map(s=>`
                                 <option value="${s}" ${e.status===s?"selected":""}>
                                     ${s}
@@ -1988,7 +1995,6 @@ function renderAttendance(){
     calc();
 
 }
-
 
 // ==========================================
 // 직원 정보 수정
@@ -2015,28 +2021,31 @@ function calc(){
     let total = 0;
     let work = 0;
     let hq = 0;
-    let wr = 0;
+    let control = 0;
 
     departments.forEach(dept => {
 
         dept.employees.forEach(emp => {
 
-            // 전체 직원 수
             total++;
 
-            // 근무 상태인 경우에만 근무 인원 산출
-            if(isWorking(emp.status)){
+            // 고지대 카운터
+            if(emp.office === "고지대"){
+                hq++;
+            }
 
+            // 상황실 카운터
+            if(emp.office === "상황실"){
+                control++;
+            }
+
+            // 근무 카운터
+            // 근무, 유연 상태 또는 거점 위치
+            if(
+                ["근무","유연"].includes(emp.status) ||
+                emp.office === "거점"
+            ){
                 work++;
-
-                // 근무 상태인 직원만 소속별 인원 산출
-                if(emp.office === "고지대"){
-                    hq++;
-                }
-                else if(emp.office === "원효분소"){
-                    wr++;
-                }
-
             }
 
         });
@@ -2050,13 +2059,13 @@ function calc(){
         hq + "명";
 
     document.getElementById("wrTotal").innerText =
-        wr + "명";
+        control + "명";
 
     document.getElementById("workTotal").innerText =
         work + "명";
 
 }
-
+    
 // ==========================================
 // 날짜
 // ==========================================
