@@ -2020,6 +2020,7 @@ function updateField(di, i, key, val) {
 // 근무현황 통계
 // ==========================================
 
+
 function calc(){
 
     let total = 0;
@@ -2027,27 +2028,32 @@ function calc(){
     let hq = 0;
     let control = 0;
 
+    // 카운터에 포함할 근무형태
+    const activeStatuses = ["근무", "유연", "거점", "육아"];
+
     departments.forEach(dept => {
 
         dept.employees.forEach(emp => {
 
-            // 전체 인원
+            // 총원은 전체 직원
             total++;
 
-            // 고지대 인원
-            if(emp.office === "고지대"){
-                hq++;
-            }
+            // 근무형태가 해당 조건일 때만 위치별 집계
+            if(activeStatuses.includes(emp.status)){
 
-            // 상황실 인원
-            if(emp.office === "상황실"){
-                control++;
-            }
+                // 고지대 카운터
+                if(emp.office === "고지대"){
+                    hq++;
+                }
 
-            // 근무 인원
-            // 근무, 유연, 거점, 육아만 집계
-            if(["근무", "유연", "거점", "육아"].includes(emp.status)){
+                // 상황실 카운터
+                if(emp.office === "상황실"){
+                    control++;
+                }
+
+                // 전체 근무 카운터
                 work++;
+
             }
 
         });
