@@ -1867,18 +1867,34 @@ function getStatusClass(v){
 
     switch(v){
 
-        case "근무":return "status-work";
-        case "휴일":return "status-holiday";
-        case "연가":
-        case "병가":return "status-leave";
-        case "출장":
-        case "공가":return "status-trip";
-        case "교육":return "status-edu";
-        case "육아":return "status-child";
-        case "유연":
-        case "고지대":return "status-flex";
+        case "근무":
+        case "상황실 근무":
+            return "status-work";
 
-        default:return "";
+        case "거점":
+        case "유연":
+        case "고지대":
+            return "status-flex";
+
+        case "휴일":
+            return "status-holiday";
+
+        case "연가":
+        case "병가":
+            return "status-leave";
+
+        case "출장":
+        case "공가":
+            return "status-trip";
+
+        case "교육":
+            return "status-edu";
+
+        case "육아":
+            return "status-child";
+
+        default:
+            return "";
 
     }
 
@@ -1969,9 +1985,19 @@ function renderAttendance(){
                             onchange="updateStatus(${di},${i},this.value)">
 
                             ${[
-                                "근무","휴일","연가","출장","교육",
-                                "육아","유연","거점","병가","공가"
-                            ].map(s=>`
+    "근무",
+    "유연",
+    "거점",
+    "고지대",
+    "상황실 근무",
+    "휴일",
+    "연가",
+    "출장",
+    "교육",
+    "육아",
+    "병가",
+    "공가"
+].map(s=>`
                                 <option value="${s}" ${e.status===s?"selected":""}>
                                     ${s}
                                 </option>
@@ -2012,8 +2038,9 @@ function updateField(di, i, key, val) {
 
 }
 
+
 // ==========================================
-// 근무 통계
+// 근무현황 통계
 // ==========================================
 
 function calc(){
@@ -2029,22 +2056,19 @@ function calc(){
 
             total++;
 
-            // 고지대 카운터
-            if(emp.office === "고지대"){
+            // 고지대 근무자
+            if(emp.status === "고지대"){
                 hq++;
             }
 
-            // 상황실 카운터
-            if(emp.office === "상황실"){
+            // 상황실 근무자
+            if(emp.status === "상황실 근무"){
                 control++;
             }
 
-            // 근무 카운터
-            // 근무, 유연 상태 또는 거점 위치
-            if(
-                ["근무","유연"].includes(emp.status) ||
-                emp.office === "거점"
-            ){
+            // 일반 근무 카운터
+            // 근무, 유연, 거점만 집계
+            if(["근무", "유연", "거점"].includes(emp.status)){
                 work++;
             }
 
@@ -2065,6 +2089,7 @@ function calc(){
         work + "명";
 
 }
+
     
 // ==========================================
 // 날짜
