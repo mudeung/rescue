@@ -1305,6 +1305,240 @@ let isLoadingExcel=false;
 let autoReloadTimer=null;
 
 
+/* =========================================
+   구글시트 자동 동기화 시스템
+========================================= */
+
+const ATTENDANCE_API_URL =
+"https://script.google.com/macros/s/AKfycbzfgVjJIMETRxdS_SwycqL591hFdx3NYOrQRK5wrghgkSfMXZgqmYbz7krPAd5hVas/exec";
+
+let googleSyncTimer = null;
+let googleSaveTimer = null;
+let googleLoading = false;
+let googleSaving = false;
+let googleLastEditTime = 0;
+let googleSyncEnabled = false;
+
+
+/* =========================================
+   구글시트 데이터 불러오기
+========================================= */
+
+async function loadGoogleAttendance(){
+
+    if(googleLoading) return;
+
+    googleLoading = true;
+
+    try{
+
+        const response = await fetch(
+            ATTENDANCE_API_URL +
+            "?action=list&_=" + Date.now(),
+            {cache:"no-store"}
+        );
+
+        if(!response.ok){
+            throw new Error("구글시트 조회 서버 오류");
+        }
+
+        const result = await response.json();
+
+        if(result.result !== "success"){
+            throw new Error(result.message || "조회 실패");
+        }
+
+        if(!Array.isArray(result.data)){
+            throw new Error("직원 데이터 형식이 올바르지 않습니다.");
+        }
+
+        departments = [{
+            name:"무등산특수산악구조대",
+            color:"red",
+            employees:result.data.map(emp => ({
+                office:emp.office || "원효분소",
+                grade:emp.grade || "",
+                name:emp.name || "",
+                work:emp.work || "",
+                status:emp.status || ""
+            }))
+        }];
+
+        saveData();
+        renderAttendance();
+
+        showToast("구글시트 데이터 동기화 완료");
+
+        return true;
+
+    }
+    catch(error){
+
+        console.error("구글시트 조회 오류:",error);
+
+        showToast("구글시트 연결 실패: " + error.message);
+
+        return false;
+
+    }
+    finally{
+
+        googleLoading = false;
+
+    }
+
+}
+
+
+/* =========================================
+   구글시트에 직원 데이터 저장
+========================================= */
+
+async function saveGoogleAttendance(){
+
+    if(googleSaving) return;
+
+    googleSaving = true;
+
+    try{
+
+        const employees = departments.flatMap(dept =>
+            dept.employees.map(emp => ({
+                office:emp.office,
+                grade:emp.grade,
+                name:emp.name,
+                work:emp.work,
+                status:emp.status
+            }))
+        );
+
+        const response = await fetch(
+            ATTENDANCE_API_URL,
+            {
+                method:"POST",
+                headers:{
+                    "Content-Type":"text/plain;charset=utf-8"
+                },
+                body:JSON.stringify({
+                    action:"save",
+                    data:employees
+                })
+            }
+        );
+
+        if(!response.ok){
+            throw new Error("저장 서버 응답 오류");
+        }
+
+        const result = await response.json();
+
+        if(result.result !== "success"){
+            throw new Error(result.message || "저장 실패");
+        }
+
+        showToast("구글시트 자동 저장 완료");
+
+        return true;
+
+    }
+    catch(error){
+
+        console.error("구글시트 저장 오류:",error);
+
+        showToast("구글시트 저장 실패: " + error.message);
+
+        return false;
+
+    }
+    finally{
+
+        googleSaving = false;
+
+    }
+
+}
+
+
+/* =========================================
+   직원 수정 시 자동 저장 예약
+========================================= */
+
+function scheduleGoogleSave(){
+
+    googleLastEditTime = Date.now();
+
+    if(googleSaveTimer){
+        clearTimeout(googleSaveTimer);
+    }
+
+    googleSaveTimer = setTimeout(async()=>{
+
+        await saveGoogleAttendance();
+
+    },700);
+
+}
+
+
+/* =========================================
+   10초마다 구글시트 자동 동기화
+========================================= */
+
+function startGoogleAutoSync(){
+
+    if(googleSyncTimer){
+        clearInterval(googleSyncTimer);
+    }
+
+    googleSyncEnabled = true;
+
+    googleSyncTimer = setInterval(async()=>{
+
+        if(googleLoading || googleSaving) return;
+
+        // 최근 수정한 데이터가 저장될 시간을 확보
+        if(Date.now() - googleLastEditTime < 3000) return;
+
+        // 저장 대기 중에는 서버 데이터로 덮어쓰지 않음
+        if(googleSaveTimer) return;
+
+        await loadGoogleAttendance();
+
+    },10000);
+
+}
+
+
+/* =========================================
+   자동 동기화 중지
+========================================= */
+
+function stopGoogleAutoSync(){
+
+    if(googleSyncTimer){
+        clearInterval(googleSyncTimer);
+        googleSyncTimer = null;
+    }
+
+    googleSyncEnabled = false;
+
+}
+
+
+/* =========================================
+   프로그램 시작 시 자동 연결
+========================================= */
+
+async function initializeGoogleAttendance(){
+
+    const success = await loadGoogleAttendance();
+
+    if(success){
+        startGoogleAutoSync();
+    }
+
+}
+    
 /* =====================================
    구글시트 직원 근무현황 연동
 ===================================== */
@@ -1556,26 +1790,20 @@ function renderAttendance(){
 // 직원 정보 수정
 // ==========================================
 
+
 function updateField(di,i,key,val){
 
-    departments[di].employees[i][key]=val;
+    departments[di].employees[i][key] = val;
 
     saveData();
 
     calc();
 
-}
-
-
-function updateStatus(di,i,val){
-
-    departments[di].employees[i].status=val;
-
-    saveData();
-
-    renderAttendance();
+    // 구글시트 자동 저장
+    scheduleGoogleSave();
 
 }
+
 
 
 // ==========================================
